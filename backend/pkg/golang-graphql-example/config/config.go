@@ -1,6 +1,11 @@
 package config
 
-import "time"
+import (
+	"time"
+
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
+)
 
 // DefaultLogLevel Default log level.
 const DefaultLogLevel = "info"
@@ -50,16 +55,16 @@ const (
 
 // Config Configuration object.
 type Config struct {
-	Log                    *LogConfig              `mapstructure:"log"                    json:"log,omitempty"`
-	Tracing                *TracingConfig          `mapstructure:"tracing"                json:"tracing,omitempty"`
-	Server                 *ServerConfig           `mapstructure:"server"                 json:"server,omitempty"`
-	InternalServer         *ServerConfig           `mapstructure:"internalServer"         json:"internalServer,omitempty"`
-	Database               *DatabaseConfig         `mapstructure:"database"               json:"database,omitempty"               validate:"required"`
-	LockDistributor        *LockDistributorConfig  `mapstructure:"lockDistributor"        json:"lockDistributor,omitempty"        validate:"required"`
-	OIDCAuthentication     *OIDCAuthConfig         `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
-	OPAServerAuthorization *OPAServerAuthorization `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
-	SMTP                   *SMTPConfig             `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
-	AMQP                   *AMQPConfig             `mapstructure:"amqp"                   json:"amqp,omitempty"                   validate:"omitempty"`
+	Log                    *LogConfig                           `mapstructure:"log"                    json:"log,omitempty"`
+	Tracing                *TracingConfig                       `mapstructure:"tracing"                json:"tracing,omitempty"`
+	Server                 *ServerConfig                        `mapstructure:"server"                 json:"server,omitempty"`
+	InternalServer         *ServerConfig                        `mapstructure:"internalServer"         json:"internalServer,omitempty"`
+	Database               *databaseconfigmodels.DatabaseConfig `mapstructure:"database"               json:"database,omitempty"               validate:"required"`
+	LockDistributor        *LockDistributorConfig               `mapstructure:"lockDistributor"        json:"lockDistributor,omitempty"        validate:"required"`
+	OIDCAuthentication     *OIDCAuthConfig                      `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
+	OPAServerAuthorization *OPAServerAuthorization              `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
+	SMTP                   *SMTPConfig                          `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
+	AMQP                   *AMQPConfig                          `mapstructure:"amqp"                   json:"amqp,omitempty"                   validate:"omitempty"`
 }
 
 // AMQPConfig AMQP Message Bus configuration.
@@ -80,13 +85,13 @@ type AMQPChannelQosConfig struct {
 
 // AMQPConnectionConfig AMQP Connection Configuration.
 type AMQPConnectionConfig struct {
-	URL               *CredentialConfig `mapstructure:"url"               validate:"required"               json:"url,omitempty"`
-	Username          *CredentialConfig `mapstructure:"username"          validate:"required_with=Password" json:"username,omitempty"`
-	Password          *CredentialConfig `mapstructure:"password"          validate:"required_with=Username" json:"password,omitempty"`
-	ExtraArgs         map[string]any    `mapstructure:"extraArgs"                                           json:"extraArgs,omitempty"`
-	HeartbeatDuration string            `mapstructure:"heartbeatDuration"                                   json:"heartbeatDuration,omitempty"`
-	ChannelMax        uint16            `mapstructure:"channelMax"                                          json:"channelMax,omitempty"`
-	FrameSize         int               `mapstructure:"frameSize"                                           json:"frameSize,omitempty"`
+	URL               *credentials.Config `mapstructure:"url"               validate:"required"               json:"url,omitempty"`
+	Username          *credentials.Config `mapstructure:"username"          validate:"required_with=Password" json:"username,omitempty"`
+	Password          *credentials.Config `mapstructure:"password"          validate:"required_with=Username" json:"password,omitempty"`
+	ExtraArgs         map[string]any      `mapstructure:"extraArgs"                                           json:"extraArgs,omitempty"`
+	HeartbeatDuration string              `mapstructure:"heartbeatDuration"                                   json:"heartbeatDuration,omitempty"`
+	ChannelMax        uint16              `mapstructure:"channelMax"                                          json:"channelMax,omitempty"`
+	FrameSize         int                 `mapstructure:"frameSize"                                           json:"frameSize,omitempty"`
 }
 
 // AMQPQueueBindConfig AMQP Message Bus QueueBind Configuration.
@@ -128,16 +133,16 @@ type LockDistributorConfig struct {
 
 // OIDCAuthConfig OpenID Connect authentication configurations.
 type OIDCAuthConfig struct {
-	ClientSecret      *CredentialConfig `mapstructure:"clientSecret"      validate:"omitempty"      json:"clientSecret,omitempty"`
-	ClientID          string            `mapstructure:"clientId"          validate:"required"       json:"clientId,omitempty"`
-	IssuerURL         string            `mapstructure:"issuerUrl"         validate:"required,url"   json:"issuerUrl,omitempty"`
-	RedirectURL       string            `mapstructure:"redirectUrl"       validate:"required,url"   json:"redirectUrl,omitempty"`
-	LogoutRedirectURL string            `mapstructure:"logoutRedirectUrl" validate:"omitempty,url"  json:"logoutRedirectUrl,omitempty"`
-	StateLifetime     time.Duration     `mapstructure:"stateLifetime"     validate:"gte=1000000000" json:"stateLifetime,omitempty"`
-	CookieName        string            `mapstructure:"cookieName"                                  json:"cookieName,omitempty"`
-	Scopes            []string          `mapstructure:"scopes"                                      json:"scopes,omitempty"`
-	EmailVerified     bool              `mapstructure:"emailVerified"                               json:"emailVerified,omitempty"`
-	CookieSecure      bool              `mapstructure:"cookieSecure"                                json:"cookieSecure,omitempty"`
+	ClientSecret      *credentials.Config `mapstructure:"clientSecret"      validate:"omitempty"      json:"clientSecret,omitempty"`
+	ClientID          string              `mapstructure:"clientId"          validate:"required"       json:"clientId,omitempty"`
+	IssuerURL         string              `mapstructure:"issuerUrl"         validate:"required,url"   json:"issuerUrl,omitempty"`
+	RedirectURL       string              `mapstructure:"redirectUrl"       validate:"required,url"   json:"redirectUrl,omitempty"`
+	LogoutRedirectURL string              `mapstructure:"logoutRedirectUrl" validate:"omitempty,url"  json:"logoutRedirectUrl,omitempty"`
+	StateLifetime     time.Duration       `mapstructure:"stateLifetime"     validate:"gte=1000000000" json:"stateLifetime,omitempty"`
+	CookieName        string              `mapstructure:"cookieName"                                  json:"cookieName,omitempty"`
+	Scopes            []string            `mapstructure:"scopes"                                      json:"scopes,omitempty"`
+	EmailVerified     bool                `mapstructure:"emailVerified"                               json:"emailVerified,omitempty"`
+	CookieSecure      bool                `mapstructure:"cookieSecure"                                json:"cookieSecure,omitempty"`
 }
 
 // OPAServerAuthorization OPA Server authorization.
@@ -212,36 +217,16 @@ type ServerCorsConfig struct {
 	UseDefaultConfiguration bool     `mapstructure:"useDefaultConfiguration" json:"useDefaultConfiguration,omitempty"`
 }
 
-// DatabaseConfig Database configuration.
-type DatabaseConfig struct {
-	ConnectionURL                    *CredentialConfig   `mapstructure:"connectionUrl"                    validate:"required"                       json:"connectionUrl,omitempty"`
-	Driver                           string              `mapstructure:"driver"                           validate:"required,oneof=POSTGRES SQLITE" json:"driver,omitempty"`
-	SQLConnectionMaxLifetimeDuration string              `mapstructure:"sqlConnectionMaxLifetimeDuration"                                           json:"sqlConnectionMaxLifetimeDuration,omitempty"`
-	ReplicaConnectionURLs            []*CredentialConfig `mapstructure:"replicaConnectionUrls"                                                      json:"replicaConnectionUrls,omitempty"`
-	SQLMaxIdleConnections            int                 `mapstructure:"sqlMaxIdleConnections"                                                      json:"sqlMaxIdleConnections,omitempty"`
-	SQLMaxOpenConnections            int                 `mapstructure:"sqlMaxOpenConnections"                                                      json:"sqlMaxOpenConnections,omitempty"`
-	DisableForeignKeyWhenMigrating   bool                `mapstructure:"disableForeignKeyWhenMigrating"                                             json:"disableForeignKeyWhenMigrating,omitempty"`
-	AllowGlobalUpdate                bool                `mapstructure:"allowGlobalUpdate"                                                          json:"allowGlobalUpdate,omitempty"`
-	PrepareStatement                 bool                `mapstructure:"prepareStatement"                                                           json:"prepareStatement,omitempty"`
-}
-
 // SMTPConfig SMTP Configuration.
 type SMTPConfig struct {
-	Username           *CredentialConfig `mapstructure:"username"           json:"username,omitempty"`
-	Password           *CredentialConfig `mapstructure:"password"           json:"password,omitempty"`
-	Host               string            `mapstructure:"host"               json:"host,omitempty"               validation:"fqdn,required"`
-	Encryption         string            `mapstructure:"encryption"         json:"encryption,omitempty"         validation:"omitempty,oneof=NONE TLS SSL"`
-	AuthenticationType string            `mapstructure:"authenticationType" json:"authenticationType,omitempty" validation:"omitempty,oneof=PLAIN LOGIN CRAM-MD5"`
-	ConnectTimeout     string            `mapstructure:"connectTimeout"     json:"connectTimeout,omitempty"`
-	SendTimeout        string            `mapstructure:"sendTimeout"        json:"sendTimeout,omitempty"`
-	Port               int               `mapstructure:"port"               json:"port,omitempty"               validation:"gt=0,required"`
-	KeepAlive          bool              `mapstructure:"keepAlive"          json:"keepAlive,omitempty"`
-	TLSSkipVerify      bool              `mapstructure:"tlsSkipVerify"      json:"tlsSkipVerify,omitempty"`
-}
-
-// CredentialConfig Credential Configurations.
-type CredentialConfig struct {
-	Path  string `mapstructure:"path"  validate:"required_without_all=Env Value"  json:"path,omitempty"`
-	Env   string `mapstructure:"env"   validate:"required_without_all=Path Value" json:"env,omitempty"`
-	Value string `mapstructure:"value" validate:"required"                        json:"-"` // Ignore this key in json marshal
+	Username           *credentials.Config `mapstructure:"username"           json:"username,omitempty"`
+	Password           *credentials.Config `mapstructure:"password"           json:"password,omitempty"`
+	Host               string              `mapstructure:"host"               json:"host,omitempty"               validation:"fqdn,required"`
+	Encryption         string              `mapstructure:"encryption"         json:"encryption,omitempty"         validation:"omitempty,oneof=NONE TLS SSL"`
+	AuthenticationType string              `mapstructure:"authenticationType" json:"authenticationType,omitempty" validation:"omitempty,oneof=PLAIN LOGIN CRAM-MD5"`
+	ConnectTimeout     string              `mapstructure:"connectTimeout"     json:"connectTimeout,omitempty"`
+	SendTimeout        string              `mapstructure:"sendTimeout"        json:"sendTimeout,omitempty"`
+	Port               int                 `mapstructure:"port"               json:"port,omitempty"               validation:"gt=0,required"`
+	KeepAlive          bool                `mapstructure:"keepAlive"          json:"keepAlive,omitempty"`
+	TLSSkipVerify      bool                `mapstructure:"tlsSkipVerify"      json:"tlsSkipVerify,omitempty"`
 }

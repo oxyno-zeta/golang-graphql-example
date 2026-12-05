@@ -21,6 +21,7 @@ import (
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/models"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	cmocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/mocks"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
@@ -29,7 +30,7 @@ func Test_authentication(t *testing.T) {
 	fakeMatchingReg := regexp.MustCompile(".*fake")
 	validAuthCfg := &config.OIDCAuthConfig{
 		ClientID:      "client-with-secret",
-		ClientSecret:  &config.CredentialConfig{Value: "565f78f2-a706-41cd-a1a0-431d7df29443"},
+		ClientSecret:  &credentials.Config{Value: "565f78f2-a706-41cd-a1a0-431d7df29443"},
 		CookieName:    "oidc",
 		EmailVerified: false,
 		RedirectURL:   "http://localhost:8080/",

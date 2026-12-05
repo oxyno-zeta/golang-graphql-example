@@ -4,12 +4,9 @@ import (
 	"context"
 	"database/sql"
 
+	"emperror.dev/errors"
+	"github.com/go-playground/validator/v10"
 	"gorm.io/gorm"
-
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
 )
 
 const (
@@ -41,19 +38,24 @@ type DB interface {
 	Reconnect() error
 }
 
-// NewDatabase will generate a new DB object.
-func NewDatabase(
-	connectionName string,
-	cfgManager config.Manager,
-	logger log.Logger,
-	metricsSvc metrics.Service,
-	tracingSvc tracing.Service,
-) DB {
-	return &sqldb{
-		logger:         logger,
-		cfgManager:     cfgManager,
-		metricsSvc:     metricsSvc,
-		tracingSvc:     tracingSvc,
-		connectionName: connectionName,
+var validateOptions = validator.New()
+
+// NewDatabase validates the required options and creates a database handle.
+// Call Connect to open the connection.
+func NewDatabase(opts ...Option) (DB, error) {
+	db := &sqldb{}
+
+	for _, opt := range opts {
+		if opt == nil {
+			return nil, errors.New("database option must not be nil")
+		}
+
+		opt(db)
 	}
+
+	if err := validateOptions.Struct(db); err != nil {
+		return nil, errors.Wrap(err, "invalid database options")
+	}
+
+	return db, nil
 }

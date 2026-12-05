@@ -29,6 +29,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business/todos/models"
 	cmocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/mocks"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	lockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
@@ -67,7 +68,14 @@ func (suite *GraphQLTestSuite) SetupSuite() {
 	// Create signalhandler service
 	signalHandlerSvc := signalhandler.NewService(logger, false, []os.Signal{syscall.SIGTERM, syscall.SIGINT})
 	// Create db service
-	db := database.NewDatabase("main", cfgManagerMock, logger, metricsCtx, tracingSvc)
+	db, err := database.NewDatabase(
+		database.WithConfigProvider(func() *databaseconfigmodels.DatabaseConfig { return cfgManagerMock.GetConfig().Database }),
+		database.WithConnectionName("main"),
+		database.WithLogger(logger),
+		database.WithMetricsService(metricsCtx),
+		database.WithTracingService(tracingSvc),
+	)
+	suite.Require().NoError(err)
 	// Connect
 	err = db.Connect()
 	suite.NoError(err)

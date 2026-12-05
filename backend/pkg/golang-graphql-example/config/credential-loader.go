@@ -4,19 +4,21 @@ import (
 	"reflect"
 
 	"emperror.dev/errors"
+
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 )
 
 // Load credential configs here.
-func (impl *managerimpl) loadAllCredentials(out *Config) ([]*CredentialConfig, error) {
+func (impl *managerimpl) loadAllCredentials(out *Config) ([]*credentials.Config, error) {
 	return internalLoadAllCredentials(out, impl.credentialConfigPathList)
 }
 
 func internalLoadAllCredentials(
 	out any,
 	credentialConfigPathList [][]string,
-) ([]*CredentialConfig, error) {
+) ([]*credentials.Config, error) {
 	// Initialize answer
-	result := make([]*CredentialConfig, 0)
+	result := make([]*credentials.Config, 0)
 
 	// Loop over credential config path list
 	for _, cPath := range credentialConfigPathList {
@@ -83,12 +85,12 @@ func internalLoadAllCredentials(
 	return result, nil
 }
 
-func internalLoadCredential(in any) (*CredentialConfig, error) {
+func internalLoadCredential(in any) (*credentials.Config, error) {
 	// Cast
-	vv, ok := in.(*CredentialConfig)
+	vv, ok := in.(*credentials.Config)
 	// Check if cast is ok
 	if !ok {
-		return nil, errors.New("cannot cast to *CredentialConfig")
+		return nil, errors.New("cannot cast to *credentials.Config")
 	}
 
 	// Load database credential
@@ -109,7 +111,7 @@ func getRecursivelyCredentialConfigPathList(keys []string, r reflect.Type) ([][]
 	res := [][]string{}
 
 	// Create type to save it and use it
-	credCfgType := reflect.TypeFor[CredentialConfig]()
+	credCfgType := reflect.TypeFor[credentials.Config]()
 
 	// Loop over fields
 	for field := range r.Fields() {

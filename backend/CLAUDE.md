@@ -153,7 +153,9 @@ Those are just examples. Other targets can be found in `cmd/golang-graphql-examp
 
 ### Backend Package Layout
 
-All application code lives under `pkg/golang-graphql-example/`:
+All application code lives under `pkg/golang-graphql-example/`. Strategy 1, moving reusable technical packages into `pkg/base/`, is deferred.
+
+The database configuration model lives in `database/models/config`. Pass `database.WithConfigProvider(func() *databaseconfigmodels.DatabaseConfig)` to `database.NewDatabase` so connections and reconnects read the current database settings. The constructor returns an error if the config provider, connection name, logger, metrics service, or tracing service is missing.
 
 | Package                 | Responsibility                                           |
 | ----------------------- | -------------------------------------------------------- |

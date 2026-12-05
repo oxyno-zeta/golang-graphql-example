@@ -10,6 +10,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email"
 	lockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
@@ -84,7 +85,17 @@ func setupBasicsServices(_ []string, sv *services) {
 	sv.metricsSvc.AddExtraServices(tracingSvc)
 
 	// Create database service
-	db := database.NewDatabase("main", cfgManager, logger, metricsSvc, tracingSvc)
+	db, err := database.NewDatabase(
+		database.WithConfigProvider(func() *databaseconfigmodels.DatabaseConfig { return cfgManager.GetConfig().Database }),
+		database.WithConnectionName("main"),
+		database.WithLogger(logger),
+		database.WithMetricsService(metricsSvc),
+		database.WithTracingService(tracingSvc),
+	)
+	// Check error
+	if err != nil {
+		logger.Fatal(err)
+	}
 	// Connect to engine
 	err = db.Connect()
 	// Check error

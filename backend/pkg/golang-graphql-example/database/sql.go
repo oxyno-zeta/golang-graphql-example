@@ -13,7 +13,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/plugin/dbresolver"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
@@ -25,12 +26,12 @@ var (
 )
 
 type sqldb struct {
-	logger         log.Logger
-	cfgManager     config.Manager
-	metricsSvc     metrics.Service
-	tracingSvc     tracing.Service
+	Logger         log.Logger                                  `validate:"required,nostructlevel"`
+	MetricsService metrics.Service                             `validate:"required,nostructlevel"`
+	TracingService tracing.Service                             `validate:"required,nostructlevel"`
+	ConfigProvider func() *databaseconfigmodels.DatabaseConfig `validate:"required"`
 	db             *gorm.DB
-	connectionName string
+	ConnectionName string `validate:"required"`
 }
 
 func SetTransactionalGormDBToContext(ctx context.Context, db *gorm.DB) context.Context {
@@ -130,16 +131,16 @@ func (sdb *sqldb) GetGormDB() *gorm.DB {
 // Connect will connect to database engine.
 func (sdb *sqldb) Connect() error {
 	// Get configuration
-	cfg := sdb.cfgManager.GetConfig()
+	cfg := sdb.ConfigProvider()
 
 	var sqlConnectionMaxLifetimeDuration time.Duration
 	// Try to parse sql connection max lifetime duration
-	if cfg.Database.SQLConnectionMaxLifetimeDuration != "" {
+	if cfg.SQLConnectionMaxLifetimeDuration != "" {
 		// Initialize
 		var err error
 		// Parse time
 		sqlConnectionMaxLifetimeDuration, err = time.ParseDuration(
-			cfg.Database.SQLConnectionMaxLifetimeDuration,
+			cfg.SQLConnectionMaxLifetimeDuration,
 		)
 		// Check error
 		if err != nil {
@@ -154,26 +155,26 @@ func (sdb *sqldb) Connect() error {
 			return time.Now().UTC()
 		},
 		// Add logger
-		Logger: sdb.logger.GetGormLogger(),
+		Logger: sdb.Logger.GetGormLogger(),
 		// Disable foreign key constraint when migrating
-		DisableForeignKeyConstraintWhenMigrating: cfg.Database.DisableForeignKeyWhenMigrating,
+		DisableForeignKeyConstraintWhenMigrating: cfg.DisableForeignKeyWhenMigrating,
 		// Allow global update
-		AllowGlobalUpdate: cfg.Database.AllowGlobalUpdate,
+		AllowGlobalUpdate: cfg.AllowGlobalUpdate,
 		// Prepare statement for caching
-		PrepareStmt: cfg.Database.PrepareStatement,
+		PrepareStmt: cfg.PrepareStatement,
 	}
 
 	// Select postgres driver
 	openFunction := postgres.Open
 	// Check if sqlite driver is selected
-	if cfg.Database.Driver == SqliteDriverSelector {
+	if cfg.Driver == SqliteDriverSelector {
 		openFunction = sqlite.Open
 	}
 
 	// Trim url
-	sURL := strings.TrimSpace(cfg.Database.ConnectionURL.Value)
+	sURL := strings.TrimSpace(cfg.ConnectionURL.Value)
 
-	sdb.logger.Debugf("Trying to connect to database engine of type %s", cfg.Database.Driver)
+	sdb.Logger.Debugf("Trying to connect to database engine of type %s", cfg.Driver)
 	// Connect to database
 	dbResult, err := gorm.Open(openFunction(sURL), gcfg)
 	// Check if error exists
@@ -182,11 +183,11 @@ func (sdb *sqldb) Connect() error {
 	}
 
 	// Check if there are replica in configuration
-	if len(cfg.Database.ReplicaConnectionURLs) != 0 {
+	if len(cfg.ReplicaConnectionURLs) != 0 {
 		// Create connections list
 		conns := lo.Map(
-			cfg.Database.ReplicaConnectionURLs,
-			func(sc *config.CredentialConfig, _ int) gorm.Dialector {
+			cfg.ReplicaConnectionURLs,
+			func(sc *credentials.Config, _ int) gorm.Dialector {
 				return openFunction(strings.TrimSpace(sc.Value))
 			},
 		)
@@ -206,7 +207,7 @@ func (sdb *sqldb) Connect() error {
 	}
 
 	// Get prometheus gorm middleware
-	md := sdb.metricsSvc.DatabaseMiddleware(sdb.connectionName)
+	md := sdb.MetricsService.DatabaseMiddleware(sdb.ConnectionName)
 	// Apply middleware
 	err = dbResult.Use(md)
 	// Check if error exists
@@ -215,7 +216,7 @@ func (sdb *sqldb) Connect() error {
 	}
 
 	// Apply tracing middleware
-	err = dbResult.Use(sdb.tracingSvc.DatabaseMiddleware())
+	err = dbResult.Use(sdb.TracingService.DatabaseMiddleware())
 	// Check if error exists
 	if err != nil {
 		return errors.WithStack(err)
@@ -236,19 +237,19 @@ func (sdb *sqldb) Connect() error {
 	}
 
 	// Check if max idle connections exists
-	if cfg.Database.SQLMaxIdleConnections != 0 {
+	if cfg.SQLMaxIdleConnections != 0 {
 		// SetMaxIdleConns sets the maximum number of connections in the idle connection pool.
-		sqlDB.SetMaxIdleConns(cfg.Database.SQLMaxIdleConnections)
+		sqlDB.SetMaxIdleConns(cfg.SQLMaxIdleConnections)
 	}
 
 	// Check if max opened connections exists
-	if cfg.Database.SQLMaxOpenConnections != 0 {
+	if cfg.SQLMaxOpenConnections != 0 {
 		// SetMaxOpenConns sets the maximum number of open connections to the database.
-		sqlDB.SetMaxOpenConns(cfg.Database.SQLMaxOpenConnections)
+		sqlDB.SetMaxOpenConns(cfg.SQLMaxOpenConnections)
 	}
 
 	// Check if connection max lifetime exists
-	if cfg.Database.SQLConnectionMaxLifetimeDuration != "" {
+	if cfg.SQLConnectionMaxLifetimeDuration != "" {
 		// SetConnMaxLifetime sets the maximum amount of time a connection may be reused.
 		sqlDB.SetConnMaxLifetime(sqlConnectionMaxLifetimeDuration)
 	}
@@ -256,7 +257,7 @@ func (sdb *sqldb) Connect() error {
 	// Save gorm db object
 	sdb.db = dbResult
 
-	sdb.logger.Infof("Successfully connected to database engine of type %s", cfg.Database.Driver)
+	sdb.Logger.Infof("Successfully connected to database engine of type %s", cfg.Driver)
 
 	// Return
 	return nil
@@ -264,7 +265,7 @@ func (sdb *sqldb) Connect() error {
 
 // Close will close connection to database.
 func (sdb *sqldb) Close() error {
-	sdb.logger.Info("Closing database connection")
+	sdb.Logger.Info("Closing database connection")
 	// Get sql database
 	sqlDB, err := sdb.db.DB()
 	// Check error

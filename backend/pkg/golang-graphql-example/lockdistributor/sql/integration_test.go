@@ -15,8 +15,10 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	cmocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/mocks"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
@@ -47,9 +49,9 @@ func (suite *LockDistributorTestSuite) SetupSuite() {
 			LeaseDuration:      config.DefaultLockDistributorLeaseDuration,
 			HeartbeatFrequency: config.DefaultLockDistributionHeartbeatFrequency,
 		},
-		Database: &config.DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver: config.DefaultDatabaseDriver,
-			ConnectionURL: &config.CredentialConfig{
+			ConnectionURL: &credentials.Config{
 				Value: "host=localhost port=5432 user=postgres dbname=postgres-integration password=postgres sslmode=disable",
 			},
 		},
@@ -69,7 +71,14 @@ func (suite *LockDistributorTestSuite) SetupSuite() {
 	err = tracingSvc.InitializeAndReload()
 	suite.NoError(err)
 
-	db := database.NewDatabase("main", cfgManagerMock, logger, metricsSvc, tracingSvc)
+	db, err := database.NewDatabase(
+		database.WithConfigProvider(func() *databaseconfigmodels.DatabaseConfig { return cfgManagerMock.GetConfig().Database }),
+		database.WithConnectionName("main"),
+		database.WithLogger(logger),
+		database.WithMetricsService(metricsSvc),
+		database.WithTracingService(tracingSvc),
+	)
+	suite.Require().NoError(err)
 	err = db.Connect()
 	suite.NoError(err)
 
@@ -191,7 +200,14 @@ func (suite *LockDistributorTestSuite) TestConcurrentAcquireWithContext_SameLock
 // A second acquire on the same lock remains blocked after waiting >3s (default lease duration).
 // Before the fix, heartbeat could stop after acquire, lease would expire, and second acquire could succeed.
 func (suite *LockDistributorTestSuite) TestAcquireWithContext_Regression_HeartbeatNotReleasedAfterAcquire() {
-	secondDB := database.NewDatabase("secondary", suite.cfgManager, suite.logger, suite.metricsSvc, suite.tracingSvc)
+	secondDB, err := database.NewDatabase(
+		database.WithConfigProvider(func() *databaseconfigmodels.DatabaseConfig { return suite.cfgManager.GetConfig().Database }),
+		database.WithConnectionName("secondary"),
+		database.WithLogger(suite.logger),
+		database.WithMetricsService(suite.metricsSvc),
+		database.WithTracingService(suite.tracingSvc),
+	)
+	suite.Require().NoError(err)
 	suite.NoError(secondDB.Connect())
 	defer func() { suite.NoError(secondDB.Close()) }()
 

@@ -13,6 +13,8 @@ import (
 	"emperror.dev/errors"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
 
@@ -72,9 +74,9 @@ database:
 					Level:  "error",
 				},
 				Tracing: &TracingConfig{Enabled: false, Type: TracingOtelHTTPType},
-				Database: &DatabaseConfig{
+				Database: &databaseconfigmodels.DatabaseConfig{
 					Driver:        "POSTGRES",
-					ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+					ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 				},
 				Server:         &ServerConfig{Port: 8080},
 				InternalServer: &ServerConfig{Port: 9090},
@@ -219,9 +221,9 @@ tracing:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -269,9 +271,9 @@ log:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -371,9 +373,9 @@ oidcAuthentication:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -382,7 +384,7 @@ oidcAuthentication:
 		},
 		OIDCAuthentication: &OIDCAuthConfig{
 			ClientID: "client-with-secret",
-			ClientSecret: &CredentialConfig{
+			ClientSecret: &credentials.Config{
 				Path:  os.TempDir() + "/secret1",
 				Value: "VALUE1",
 			},
@@ -432,9 +434,9 @@ oidcAuthentication:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -443,7 +445,7 @@ oidcAuthentication:
 		},
 		OIDCAuthentication: &OIDCAuthConfig{
 			ClientID: "client-with-secret",
-			ClientSecret: &CredentialConfig{
+			ClientSecret: &credentials.Config{
 				Path:  os.TempDir() + "/secret1",
 				Value: "SECRET1",
 			},
@@ -537,9 +539,9 @@ tracing:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -578,9 +580,9 @@ configuration with error
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -680,9 +682,9 @@ opaServerAuthorization:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -737,9 +739,9 @@ opaServerAuthorization:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -835,9 +837,9 @@ database:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: false, Type: TracingOtelHTTPType},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -939,9 +941,9 @@ opaServerAuthorization:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",
@@ -996,9 +998,9 @@ opaServerAuthorization:
 			Port: 9090,
 		},
 		Tracing: &TracingConfig{Enabled: true, Type: TracingOtelHTTPType, OtelHTTP: &TracingOtelHTTPConfig{ServerURL: "http://localhost:4318/v1/traces"}},
-		Database: &DatabaseConfig{
+		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver:        "POSTGRES",
-			ConnectionURL: &CredentialConfig{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
+			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
 		LockDistributor: &LockDistributorConfig{
 			HeartbeatFrequency: "1s",

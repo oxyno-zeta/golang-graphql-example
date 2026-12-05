@@ -14,6 +14,7 @@ import (
 	"github.com/samber/lo"
 	"github.com/spf13/viper"
 
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
 
@@ -244,8 +245,8 @@ func (impl *managerimpl) loadConfiguration() error {
 		return err
 	}
 
-	// Load all credentials
-	credentials, err := impl.loadAllCredentials(&out)
+	// Load all creds
+	creds, err := impl.loadAllCredentials(&out)
 	if err != nil {
 		return err
 	}
@@ -253,7 +254,7 @@ func (impl *managerimpl) loadConfiguration() error {
 	internalFileWatchChannels := make([]chan bool, 0)
 	impl.internalFileWatchChannels = internalFileWatchChannels
 	// Loop over all credentials in order to watch file change
-	lo.ForEach(credentials, func(cred *CredentialConfig, _ int) {
+	lo.ForEach(creds, func(cred *credentials.Config, _ int) {
 		// Check if credential is about a path
 		if cred != nil && cred.Path != "" {
 			// Create channel
@@ -296,7 +297,7 @@ func (impl *managerimpl) loadConfiguration() error {
 	return nil
 }
 
-func loadCredential(credCfg *CredentialConfig) error {
+func loadCredential(credCfg *credentials.Config) error {
 	// Check nil
 	if credCfg == nil {
 		return nil

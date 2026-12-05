@@ -19,11 +19,6 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/common"
 )
 
-type DBSvcTest interface {
-	database.DB
-	SetGormDB(*gorm.DB)
-}
-
 func TestPaging(t *testing.T) {
 	type Person struct{ Name string }
 	type Sort struct {
@@ -179,15 +174,7 @@ func TestPaging(t *testing.T) {
 				return
 			}
 
-			// Create mock controller
-			// ctrl := gomock.NewController(t)
-			officialDBSvc := database.NewDatabase("test", nil, nil, nil, nil)
-			// Cheat mode to inject a custom gorm db instance
-			dbSvc, ok := officialDBSvc.(DBSvcTest)
-			if !ok {
-				panic("perdu")
-			}
-			dbSvc.SetGormDB(db)
+			dbSvc := database.NewDatabaseForTests(db)
 
 			// Create expected query
 			countExpectedQuery := `SELECT count(*) FROM "people" ` + tt.countExpectedIntermediateQuery

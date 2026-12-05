@@ -4,6 +4,8 @@ package database_test
 
 import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 )
 
@@ -14,9 +16,9 @@ var integrationTestsCfg *config.Config = &config.Config{
 	Server:  &config.ServerConfig{},
 	Log:     &config.LogConfig{Level: "debug", Format: "human"},
 	Tracing: &config.TracingConfig{Enabled: false},
-	Database: &config.DatabaseConfig{
+	Database: &databaseconfigmodels.DatabaseConfig{
 		Driver: config.DefaultDatabaseDriver,
-		ConnectionURL: &config.CredentialConfig{
+		ConnectionURL: &credentials.Config{
 			Value: "host=localhost port=5432 user=postgres dbname=postgres-integration password=postgres sslmode=disable",
 		},
 	},

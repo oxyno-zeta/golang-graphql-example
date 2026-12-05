@@ -7,29 +7,31 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 )
 
 func Test_internalLoadAllCredentials(t *testing.T) {
 	type obj1 struct {
-		C1 *CredentialConfig
+		C1 *credentials.Config
 	}
 	type obj2 struct {
 		P1 *struct {
-			C1 *CredentialConfig
+			C1 *credentials.Config
 		}
-		C2 *CredentialConfig
+		C2 *credentials.Config
 	}
 	type obj3 struct {
 		P1 *struct {
-			C1 []*CredentialConfig
+			C1 []*credentials.Config
 		}
-		C2 []*CredentialConfig
+		C2 []*credentials.Config
 	}
 	type obj4 struct {
 		P1 *struct {
-			C1 []*CredentialConfig
+			C1 []*credentials.Config
 		}
-		C2 *CredentialConfig
+		C2 *credentials.Config
 	}
 
 	type args struct {
@@ -38,7 +40,7 @@ func Test_internalLoadAllCredentials(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		want    []*CredentialConfig
+		want    []*credentials.Config
 		wantErr bool
 	}{
 		{
@@ -46,82 +48,82 @@ func Test_internalLoadAllCredentials(t *testing.T) {
 			args: args{
 				out: &obj1{},
 			},
-			want: []*CredentialConfig{},
+			want: []*credentials.Config{},
 		},
 		{
 			name: "simple object with value",
 			args: args{
-				out: &obj1{C1: &CredentialConfig{Value: "c1"}},
+				out: &obj1{C1: &credentials.Config{Value: "c1"}},
 			},
-			want: []*CredentialConfig{{Value: "c1"}},
+			want: []*credentials.Config{{Value: "c1"}},
 		},
 		{
 			name: "second object without anything",
 			args: args{
 				out: &obj2{},
 			},
-			want: []*CredentialConfig{},
+			want: []*credentials.Config{},
 		},
 		{
 			name: "second object with partial content",
 			args: args{
 				out: &obj2{
-					C2: &CredentialConfig{Value: "c2"},
+					C2: &credentials.Config{Value: "c2"},
 				},
 			},
-			want: []*CredentialConfig{{Value: "c2"}},
+			want: []*credentials.Config{{Value: "c2"}},
 		},
 		{
 			name: "second object with full content",
 			args: args{
 				out: &obj2{
-					P1: &struct{ C1 *CredentialConfig }{
-						C1: &CredentialConfig{Value: "c1"},
+					P1: &struct{ C1 *credentials.Config }{
+						C1: &credentials.Config{Value: "c1"},
 					},
-					C2: &CredentialConfig{Value: "c2"},
+					C2: &credentials.Config{Value: "c2"},
 				},
 			},
-			want: []*CredentialConfig{{Value: "c1"}, {Value: "c2"}},
+			want: []*credentials.Config{{Value: "c1"}, {Value: "c2"}},
 		},
 		{
 			name: "third object without anything",
 			args: args{
 				out: &obj3{},
 			},
-			want: []*CredentialConfig{},
+			want: []*credentials.Config{},
 		},
 		{
 			name: "third object with partial content",
 			args: args{
 				out: &obj3{
-					C2: []*CredentialConfig{{Value: "c2"}, {Value: "c1"}},
+					C2: []*credentials.Config{{Value: "c2"}, {Value: "c1"}},
 				},
 			},
-			want: []*CredentialConfig{{Value: "c2"}, {Value: "c1"}},
+			want: []*credentials.Config{{Value: "c2"}, {Value: "c1"}},
 		},
 		{
 			name: "third object with full content",
 			args: args{
 				out: &obj3{
-					P1: &struct{ C1 []*CredentialConfig }{
-						C1: []*CredentialConfig{{Value: "c1"}, {Value: "c2"}},
+					P1: &struct{ C1 []*credentials.Config }{
+						C1: []*credentials.Config{{Value: "c1"}, {Value: "c2"}},
 					},
-					C2: []*CredentialConfig{{Value: "c3"}, {Value: "c4"}},
+					C2: []*credentials.Config{{Value: "c3"}, {Value: "c4"}},
 				},
 			},
-			want: []*CredentialConfig{{Value: "c1"}, {Value: "c2"}, {Value: "c3"}, {Value: "c4"}},
+			want: []*credentials.Config{{Value: "c1"}, {Value: "c2"}, {Value: "c3"}, {Value: "c4"}},
 		},
 		{
 			name: "fourth object with full content",
 			args: args{
 				out: &obj4{
-					P1: &struct{ C1 []*CredentialConfig }{
-						C1: []*CredentialConfig{{Value: "c1"}, {Value: "c2"}},
+					P1: &struct{ C1 []*credentials.Config }{
+						C1: []*credentials.Config{{Value: "c1"}, {Value: "c2"}},
 					},
-					C2: &CredentialConfig{Value: "c3"},
+					C2: &credentials.Config{Value: "c3"},
 				},
 			},
-			want: []*CredentialConfig{{Value: "c1"}, {Value: "c2"}, {Value: "c3"}},
+			want: []*credentials.Config{{Value: "c1"}, {Value: "c2"}, {Value: "c3"}},
 		},
 	}
 	for _, tt := range tests {
@@ -141,99 +143,99 @@ func Test_internalLoadAllCredentials(t *testing.T) {
 
 func Test_getRecursivelyCredentialConfigPathList(t *testing.T) {
 	type obj1 struct {
-		C1 *CredentialConfig
+		C1 *credentials.Config
 		S1 string
 	}
 	type obj2 struct {
 		P1 *struct {
-			C1 *CredentialConfig
+			C1 *credentials.Config
 			S1 string
 		}
-		C2 *CredentialConfig
+		C2 *credentials.Config
 		S1 string
 	}
 	type obj3 struct {
 		P1 *struct {
-			C1 *CredentialConfig
+			C1 *credentials.Config
 			S1 string
 		}
 		P2 *struct {
 			P3 *struct {
-				C3 *CredentialConfig
-				C4 *CredentialConfig
+				C3 *credentials.Config
+				C4 *credentials.Config
 			}
 		}
-		C2 *CredentialConfig
+		C2 *credentials.Config
 		S1 string
 	}
 	type obj4 struct {
 		P1 *struct {
-			C1 *CredentialConfig
+			C1 *credentials.Config
 			S1 string
 		}
 		P2 *struct {
 			P3 *struct {
-				C3 *CredentialConfig
-				C4 *CredentialConfig
+				C3 *credentials.Config
+				C4 *credentials.Config
 			}
 		}
 		P4 *struct {
 			P5 *struct {
 				S1 string
 				P6 *struct {
-					C3 *CredentialConfig
-					C4 *CredentialConfig
+					C3 *credentials.Config
+					C4 *credentials.Config
 					S1 string
 				}
 			}
 		}
-		C2 *CredentialConfig
+		C2 *credentials.Config
 		S1 string
 	}
 	type obj5 struct {
-		C1 []*CredentialConfig
+		C1 []*credentials.Config
 		S1 string
 	}
 	type obj6 struct {
-		C1 []CredentialConfig
+		C1 []credentials.Config
 		S1 string
 	}
 	type obj7 struct {
 		P1 *struct {
-			C1 []*CredentialConfig
-			C2 []CredentialConfig
+			C1 []*credentials.Config
+			C2 []credentials.Config
 			S1 string
 		}
-		C1 []*CredentialConfig
-		C2 []CredentialConfig
+		C1 []*credentials.Config
+		C2 []credentials.Config
 		S1 string
 	}
 	type obj8 struct {
 		P1 *struct {
-			C1 *CredentialConfig
+			C1 *credentials.Config
 			S1 string
 		}
 		P2 *struct {
 			P3 *struct {
-				C1 []*CredentialConfig
-				C2 []CredentialConfig
-				C3 *CredentialConfig
-				C4 *CredentialConfig
+				C1 []*credentials.Config
+				C2 []credentials.Config
+				C3 *credentials.Config
+				C4 *credentials.Config
 			}
 		}
 		P4 *struct {
 			P5 *struct {
 				S1 string
 				P6 *struct {
-					C1 []*CredentialConfig
-					C2 []CredentialConfig
-					C3 *CredentialConfig
-					C4 *CredentialConfig
+					C1 []*credentials.Config
+					C2 []credentials.Config
+					C3 *credentials.Config
+					C4 *credentials.Config
 					S1 string
 				}
 			}
 		}
-		C2 *CredentialConfig
+		C2 *credentials.Config
 		S1 string
 	}
 
