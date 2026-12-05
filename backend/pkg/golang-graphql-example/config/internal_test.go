@@ -35,8 +35,9 @@ func Test_loadBusinessDefaultValues(t *testing.T) {
 			expectedCfg: &Config{
 				Tracing: &TracingConfig{Enabled: false},
 				OIDCAuthentication: &OIDCAuthConfig{
-					Scopes:     DefaultOIDCScopes,
-					CookieName: DefaultCookieName,
+					StateLifetime: DefaultOIDCStateLifetime,
+					Scopes:        DefaultOIDCScopes,
+					CookieName:    DefaultCookieName,
 				},
 			},
 		},

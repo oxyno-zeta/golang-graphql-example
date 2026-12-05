@@ -211,6 +211,8 @@ Tests use build tags to separate concerns:
 
 ### Configuration
 
+OIDC login state is generated per attempt and bound to a host-only HttpOnly cookie. Configure `oidcAuthentication.stateLifetime` as a Go duration (default `10m`, minimum `1s`); the former static `state` setting is no longer used. Starting a new login replaces the pending browser binding.
+
 Config files live in `conf/` (YAML). The config manager supports live reload on file changes. Use the `config/` package to access typed config structs — do not use Viper directly in business logic.
 
 ### Commit Convention

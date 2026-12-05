@@ -21,6 +21,9 @@ func (*managerimpl) loadDefaultConfigurationValues(vip *viper.Viper) {
 func loadBusinessDefaultValues(out *Config) error {
 	// Load default oidc configurations
 	if out.OIDCAuthentication != nil {
+		if out.OIDCAuthentication.StateLifetime == 0 {
+			out.OIDCAuthentication.StateLifetime = DefaultOIDCStateLifetime
+		}
 		// Add default scopes
 		if out.OIDCAuthentication.Scopes == nil {
 			out.OIDCAuthentication.Scopes = DefaultOIDCScopes

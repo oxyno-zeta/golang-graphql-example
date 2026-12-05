@@ -1,6 +1,6 @@
 oidcAuthentication:
   clientID: client-without-secret
-  state: my-secret-state-key
+  stateLifetime: 10m # Maximum time to complete an OIDC login (minimum 1s).
   issuerUrl: http://localhost:8088/auth/realms/integration
   redirectUrl: http://localhost:8080/ # /auth/oidc/callback will be added
   logoutRedirectUrl: http://localhost:8080/ # /auth/oidc/callback will be added

@@ -307,7 +307,7 @@ tracing:
 		"auth.yaml": `
 oidcAuthentication:
   clientID: client-with-secret
-  state: my-secret-state-key
+  stateLifetime: 10m
   issuerUrl: http://localhost:8088/auth/realms/integration
   redirectUrl: http://localhost:8080/ # /auth/oidc/callback will be added
   emailVerified: true
@@ -387,7 +387,7 @@ oidcAuthentication:
 				Value: "VALUE1",
 			},
 			CookieName:    "oidc",
-			State:         "my-secret-state-key",
+			StateLifetime: DefaultOIDCStateLifetime,
 			IssuerURL:     "http://localhost:8088/auth/realms/integration",
 			RedirectURL:   "http://localhost:8080/",
 			EmailVerified: true,
@@ -448,7 +448,7 @@ oidcAuthentication:
 				Value: "SECRET1",
 			},
 			CookieName:    "oidc",
-			State:         "my-secret-state-key",
+			StateLifetime: DefaultOIDCStateLifetime,
 			IssuerURL:     "http://localhost:8088/auth/realms/integration",
 			RedirectURL:   "http://localhost:8080/",
 			EmailVerified: true,

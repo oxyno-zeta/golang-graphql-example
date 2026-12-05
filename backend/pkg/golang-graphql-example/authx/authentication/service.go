@@ -2,11 +2,16 @@ package authentication
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"net/url"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,7 +35,7 @@ const (
 	userContextKeyName     = "USER_CONTEXT_KEY"
 	redirectQueryKey       = "rd"
 	stateRedirectSeparator = ":"
-	stateLength            = 2
+	stateLength            = 3
 )
 
 var userContextKey = &contextKey{name: userContextKeyName}
@@ -128,8 +133,16 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 		oauthConfig.ClientSecret = cfg.OIDCAuthentication.ClientSecret.Value
 	}
 
-	// Store state
-	state := cfg.OIDCAuthentication.State
+	// Use a host-only browser binding, shared by all replicas.
+	stateCookieName := "oidc_state_" + fmt.Sprintf("%x", sha256.Sum256([]byte(cfg.OIDCAuthentication.CookieName)))
+	if cfg.OIDCAuthentication.CookieSecure {
+		stateCookieName = "__Host-" + stateCookieName
+	}
+
+	stateLifetime := cfg.OIDCAuthentication.StateLifetime
+	if stateLifetime == 0 {
+		stateLifetime = config.DefaultOIDCStateLifetime
+	}
 
 	// Store provider verifier in map
 	s.verifier = verifier
@@ -138,9 +151,14 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 	router.GET(loginPath, func(c *gin.Context) {
 		// Get redirect query from query params
 		rdVal := c.Query(redirectQueryKey)
-		// Build new state with redirect value
-		// Same solution as here: https://github.com/oauth2-proxy/oauth2-proxy/blob/3fa42edb7350219d317c4bd47faf5da6192dc70f/oauthproxy.go#L751
-		newState := state + stateRedirectSeparator + rdVal
+		expires := time.Now().Add(stateLifetime)
+		newState := rand.Text() + stateRedirectSeparator + strconv.FormatInt(expires.Unix(), 10) + stateRedirectSeparator + rdVal
+		stateHash := sha256.Sum256([]byte(newState))
+		http.SetCookie(c.Writer, &http.Cookie{ //nolint:gosec
+			Name: stateCookieName, Value: hex.EncodeToString(stateHash[:]), Path: "/",
+			Expires: expires, MaxAge: int(stateLifetime.Seconds()), HttpOnly: true,
+			Secure: cfg.OIDCAuthentication.CookieSecure, SameSite: http.SameSiteLaxMode,
+		})
 
 		c.Redirect(http.StatusFound, oauthConfig.AuthCodeURL(newState))
 		c.Abort()
@@ -188,39 +206,60 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 			return
 		}
 
-		// Split request query state to get redirect url and original state
-		split := strings.SplitN(reqQueryState, stateRedirectSeparator, stateLength)
-		// Prepare and affect values
-		reqState := split[0]
-		rdVal := ""
-		// Check if length is ok to include a redirect url
-		if len(split) == stateLength {
-			rdVal = split[1]
-		}
-
-		// Check state
-		if reqState != state {
-			err := cerrors.NewInvalidInputError("state did not match")
-			logger.Error(err)
-			utils.AnswerWithError(c, err)
+		stateCookie, err := c.Request.Cookie(stateCookieName)
+		if err != nil {
+			utils.AnswerWithError(c, cerrors.NewInvalidInputError("state cookie not found in request"))
 
 			return
 		}
 
+		stateHash := sha256.Sum256([]byte(reqQueryState))
+		if subtle.ConstantTimeCompare([]byte(stateCookie.Value), []byte(hex.EncodeToString(stateHash[:]))) != 1 {
+			utils.AnswerWithError(c, cerrors.NewInvalidInputError("state did not match"))
+
+			return
+		}
+		// Consume the browser binding before exchanging the authorization code.
+		http.SetCookie(c.Writer, &http.Cookie{ //nolint:gosec
+			Name:     stateCookieName,
+			Path:     "/",
+			Expires:  time.Unix(1, 0),
+			MaxAge:   -1,
+			HttpOnly: true,
+			Secure:   cfg.OIDCAuthentication.CookieSecure,
+			SameSite: http.SameSiteLaxMode,
+		})
+
+		split := strings.SplitN(reqQueryState, stateRedirectSeparator, stateLength)
+		if len(split) != stateLength {
+			utils.AnswerWithError(c, cerrors.NewInvalidInputError("invalid state format"))
+
+			return
+		}
+
+		expires, err := strconv.ParseInt(split[1], 10, 64)
+		if err != nil || !time.Now().Before(time.Unix(expires, 0)) {
+			utils.AnswerWithError(c, cerrors.NewInvalidInputError("state expired or invalid"))
+
+			return
+		}
+
+		rdVal := split[2]
+
 		// Check if rdVal exists and that redirect url value is valid
 		if rdVal != "" {
-			isValid, err := isValidRedirect(rdVal, utils.GetRequestURL(c.Request))
+			isValid, err2 := isValidRedirect(rdVal, utils.GetRequestURL(c.Request))
 			// Check error
-			if err != nil {
+			if err2 != nil {
 				// Answer
-				logger.Error(err)
-				utils.AnswerWithError(c, err)
+				logger.Error(err2)
+				utils.AnswerWithError(c, err2)
 
 				return
 			}
 			// Check if it is invalid
 			if !isValid {
-				err := cerrors.NewInvalidInputError(
+				err = cerrors.NewInvalidInputError(
 					"redirect url is invalid",
 					cerrors.WithPublicErrorMessage("redirect url is invalid"),
 				)

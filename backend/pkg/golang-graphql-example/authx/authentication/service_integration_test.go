@@ -85,7 +85,7 @@ func Test_authentication(t *testing.T) {
 			wantErr:            false,
 			expectedStatusCode: 302,
 			expectedHeaders: map[string]string{
-				"Location": "http://localhost:8088/auth/realms/integration/protocol/openid-connect/auth?client_id=client-with-secret&redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fauth%2Foidc%2Fcallback&response_type=code&state=%3Ahttp%3A%2F%2Fexample.com%2Ffake",
+				"Location": "http://localhost:8088/auth/realms/integration/protocol/openid-connect/auth?client_id=client-with-secret&redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fauth%2Foidc%2Fcallback&response_type=code",
 			},
 		},
 		{
@@ -258,6 +258,17 @@ func Test_authentication(t *testing.T) {
 
 			if tt.expectedHeaders != nil {
 				for key, val := range tt.expectedHeaders {
+					if tt.inputRequestURL == "/auth/oidc?rd=http%3A%2F%2Fexample.com%2Ffake" && key == "Location" {
+						location, parseErr := url.Parse(w.Header().Get(key))
+						if assert.NoError(t, parseErr) {
+							query := location.Query()
+							assert.True(t, strings.HasSuffix(query.Get("state"), ":http://example.com/fake"))
+							query.Del("state")
+							location.RawQuery = query.Encode()
+							assert.Equal(t, val, location.String())
+						}
+						continue
+					}
 					wheader := w.HeaderMap.Get(key)
 					if val != wheader {
 						assert.Equal(t, val, wheader, "header = "+key)
