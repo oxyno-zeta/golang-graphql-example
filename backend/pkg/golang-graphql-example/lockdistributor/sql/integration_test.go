@@ -22,6 +22,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
+	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
 type LockDistributorTestSuite struct {
@@ -43,7 +44,7 @@ func (suite *LockDistributorTestSuite) SetupSuite() {
 
 	cfg := &config.Config{
 		Log:     &config.LogConfig{Level: "debug", Format: "human"},
-		Tracing: &config.TracingConfig{Enabled: false},
+		Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
 		LockDistributor: &config.LockDistributorConfig{
 			TableName:          lockTableName,
 			LeaseDuration:      config.DefaultLockDistributorLeaseDuration,
@@ -67,7 +68,10 @@ func (suite *LockDistributorTestSuite) SetupSuite() {
 
 	metricsSvc := metrics.NewService()
 	suite.metricsSvc = metricsSvc
-	tracingSvc := tracing.New(cfgManagerMock, logger)
+	tracingSvc, err := tracing.New(
+		tracing.WithConfigProvider(func() *tracingconfigmodels.TracingConfig { return cfgManagerMock.GetConfig().Tracing }),
+	)
+	suite.Require().NoError(err)
 	err = tracingSvc.InitializeAndReload()
 	suite.NoError(err)
 

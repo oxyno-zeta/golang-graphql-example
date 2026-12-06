@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
 func Test_loadBusinessDefaultValues(t *testing.T) {
@@ -22,7 +24,7 @@ func Test_loadBusinessDefaultValues(t *testing.T) {
 			name: "Empty",
 			args: args{out: &Config{}},
 			expectedCfg: &Config{
-				Tracing: &TracingConfig{Enabled: false},
+				Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
 			},
 		},
 		{
@@ -33,7 +35,7 @@ func Test_loadBusinessDefaultValues(t *testing.T) {
 				},
 			},
 			expectedCfg: &Config{
-				Tracing: &TracingConfig{Enabled: false},
+				Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
 				OIDCAuthentication: &OIDCAuthConfig{
 					StateLifetime: DefaultOIDCStateLifetime,
 					Scopes:        DefaultOIDCScopes,
@@ -49,7 +51,7 @@ func Test_loadBusinessDefaultValues(t *testing.T) {
 				},
 			},
 			expectedCfg: &Config{
-				Tracing: &TracingConfig{Enabled: false},
+				Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
 				OPAServerAuthorization: &OPAServerAuthorization{
 					Tags: map[string]string{},
 				},

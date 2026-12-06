@@ -34,6 +34,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
+	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
 type GraphQLTestSuite struct {
@@ -62,7 +63,10 @@ func (suite *GraphQLTestSuite) SetupSuite() {
 	suite.NoError(err)
 
 	// Create tracing service
-	tracingSvc := tracing.New(cfgManagerMock, logger)
+	tracingSvc, err := tracing.New(
+		tracing.WithConfigProvider(func() *tracingconfigmodels.TracingConfig { return cfgManagerMock.GetConfig().Tracing }),
+	)
+	suite.Require().NoError(err)
 	err = tracingSvc.InitializeAndReload()
 	suite.NoError(err)
 	// Create signalhandler service

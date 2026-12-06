@@ -19,6 +19,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
+	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/version"
 )
 
@@ -60,7 +61,14 @@ func setupBasicsServices(_ []string, sv *services) {
 	sv.signalHandlerSvc = signalHandlerSvc
 
 	// Generate tracing service instance
-	tracingSvc := tracing.New(cfgManager, logger)
+	tracingSvc, err := tracing.New(
+		tracing.WithConfigProvider(func() *tracingconfigmodels.TracingConfig { return cfgManager.GetConfig().Tracing }),
+	)
+	if err != nil {
+		logger.Fatal(err)
+
+		return
+	}
 	// Initialize
 	err = tracingSvc.InitializeAndReload()
 	// Check error

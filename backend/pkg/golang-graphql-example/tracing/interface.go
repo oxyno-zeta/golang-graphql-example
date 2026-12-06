@@ -4,14 +4,13 @@ import (
 	"context"
 	"net/http"
 
+	"emperror.dev/errors"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 	"gorm.io/gorm"
 
 	gqlgraphql "github.com/99designs/gqlgen/graphql"
 	oteltrace "go.opentelemetry.io/otel/trace"
-
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
 
 type UncorrelatedTraceOutput struct {
@@ -84,9 +83,24 @@ type Trace interface {
 	InjectInTextMap(textMap map[string]string)
 }
 
-func New(cfgManager config.Manager, logger log.Logger) Service {
-	return &service{
-		cfgManager: cfgManager,
-		logger:     logger,
+var validateOptions = validator.New()
+
+// New validates the required options and creates a tracing service.
+// Call InitializeAndReload to configure the tracer.
+func New(opts ...Option) (Service, error) {
+	svc := &service{}
+
+	for _, opt := range opts {
+		if opt == nil {
+			return nil, errors.New("tracing option must not be nil")
+		}
+
+		opt(svc)
 	}
+
+	if err := validateOptions.Struct(svc); err != nil {
+		return nil, errors.Wrap(err, "invalid tracing options")
+	}
+
+	return svc, nil
 }

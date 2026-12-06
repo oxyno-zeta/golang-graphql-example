@@ -24,8 +24,7 @@ import (
 	oteltrace "go.opentelemetry.io/otel/trace"
 	gormtracing "gorm.io/plugin/opentelemetry/tracing"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
+	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/version"
 )
 
@@ -39,8 +38,7 @@ const (
 type service struct {
 	tracerProvider *tracesdk.TracerProvider
 	tracer         oteltrace.Tracer
-	cfgManager     config.Manager
-	logger         log.Logger
+	ConfigProvider func() *tracingconfigmodels.TracingConfig `validate:"required"`
 }
 
 func (*service) DatabaseMiddleware() gorm.Plugin {
@@ -101,20 +99,26 @@ func (s *service) Close() error {
 }
 
 func (s *service) InitializeAndReload() error {
-	// Get configuration
-	cfg := s.cfgManager.GetConfig()
+	cfg := s.ConfigProvider()
+	if cfg == nil {
+		cfg = &tracingconfigmodels.TracingConfig{}
+	}
 
 	// Build option array
 	tracerOpts := []tracesdk.TracerProviderOption{}
 
 	// Check if enabled
-	if cfg.Tracing != nil && cfg.Tracing.Enabled {
+	if cfg.Enabled {
 		// Init exporter
 		var exp tracesdk.SpanExporter
 		// Switch on type
-		switch cfg.Tracing.Type {
-		case config.TracingOtelHTTPType:
-			ur, err := url.Parse(cfg.Tracing.OtelHTTP.ServerURL)
+		switch cfg.Type {
+		case tracingconfigmodels.TracingOtelHTTPType:
+			if cfg.OtelHTTP == nil {
+				return errors.New("OTLP HTTP tracing configuration is missing")
+			}
+
+			ur, err := url.Parse(cfg.OtelHTTP.ServerURL)
 			// Check error
 			if err != nil {
 				return errors.WithStack(err)
@@ -130,8 +134,8 @@ func (s *service) InitializeAndReload() error {
 				opts = append(opts, otlptracehttp.WithInsecure())
 			}
 			// Check if timeout is set
-			if cfg.Tracing.OtelHTTP.TimeoutString != "" {
-				dur, err2 := time.ParseDuration(cfg.Tracing.OtelHTTP.TimeoutString)
+			if cfg.OtelHTTP.TimeoutString != "" {
+				dur, err2 := time.ParseDuration(cfg.OtelHTTP.TimeoutString)
 				// Check error
 				if err2 != nil {
 					return errors.WithStack(err2)
@@ -140,8 +144,8 @@ func (s *service) InitializeAndReload() error {
 				opts = append(opts, otlptracehttp.WithTimeout(dur))
 			}
 			// Check if headers are set
-			if cfg.Tracing.OtelHTTP.Headers != nil {
-				opts = append(opts, otlptracehttp.WithHeaders(cfg.Tracing.OtelHTTP.Headers))
+			if cfg.OtelHTTP.Headers != nil {
+				opts = append(opts, otlptracehttp.WithHeaders(cfg.OtelHTTP.Headers))
 			}
 
 			// Create client
@@ -161,12 +165,12 @@ func (s *service) InitializeAndReload() error {
 		// Create batch params
 		batchOpts := []tracesdk.BatchSpanProcessorOption{}
 		// Check if max queue size is defined
-		if cfg.Tracing.MaxQueueSize != 0 {
-			batchOpts = append(batchOpts, tracesdk.WithMaxQueueSize(cfg.Tracing.MaxQueueSize))
+		if cfg.MaxQueueSize != 0 {
+			batchOpts = append(batchOpts, tracesdk.WithMaxQueueSize(cfg.MaxQueueSize))
 		}
 		// Check if max batch size is defined
-		if cfg.Tracing.MaxBatchSize != 0 {
-			batchOpts = append(batchOpts, tracesdk.WithMaxExportBatchSize(cfg.Tracing.MaxBatchSize))
+		if cfg.MaxBatchSize != 0 {
+			batchOpts = append(batchOpts, tracesdk.WithMaxExportBatchSize(cfg.MaxBatchSize))
 		}
 
 		// Exporter
@@ -179,8 +183,8 @@ func (s *service) InitializeAndReload() error {
 		semconv.ServiceVersion(version.GetVersion().Version),
 	}
 	// Check if fixed tags exists
-	if cfg.Tracing != nil && cfg.Tracing.FixedTags != nil {
-		for k, v := range cfg.Tracing.FixedTags {
+	if cfg.FixedTags != nil {
+		for k, v := range cfg.FixedTags {
 			attributes = append(attributes, *manageGenericAttribute(k, v))
 		}
 	}
@@ -202,18 +206,18 @@ func (s *service) InitializeAndReload() error {
 
 	var sampler tracesdk.Sampler
 	// Create sampling configuration
-	switch cfg.Tracing.SamplerType {
+	switch cfg.SamplerType {
 	// Check if there is always on sampler is defined or is not defined
-	case "", config.TracingSamplerAlwaysOn:
+	case "", tracingconfigmodels.TracingSamplerAlwaysOn:
 		sampler = tracesdk.AlwaysSample()
 	// Check if there is always off sampler is defined
-	case config.TracingSamplerAlwaysOff:
+	case tracingconfigmodels.TracingSamplerAlwaysOff:
 		sampler = tracesdk.NeverSample()
 	// Check if there is ratio sampler is defined
-	case config.TracingSamplerRatio:
+	case tracingconfigmodels.TracingSamplerRatio:
 		// Check if there is a ratio configuration
-		if cfg.Tracing.SamplerCfg != nil && cfg.Tracing.SamplerCfg.RatioCfg != nil {
-			sampler = tracesdk.TraceIDRatioBased(cfg.Tracing.SamplerCfg.RatioCfg.Ratio)
+		if cfg.SamplerCfg != nil && cfg.SamplerCfg.RatioCfg != nil {
+			sampler = tracesdk.TraceIDRatioBased(cfg.SamplerCfg.RatioCfg.Ratio)
 		}
 	}
 

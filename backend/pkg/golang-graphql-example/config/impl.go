@@ -2,6 +2,8 @@ package config
 
 import (
 	"github.com/spf13/viper"
+
+	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
 func (*managerimpl) loadDefaultConfigurationValues(vip *viper.Viper) {
@@ -14,7 +16,7 @@ func (*managerimpl) loadDefaultConfigurationValues(vip *viper.Viper) {
 	vip.SetDefault("lockDistributor.tableName", DefaultLockDistributorTableName)
 	vip.SetDefault("lockDistributor.leaseDuration", DefaultLockDistributorLeaseDuration)
 	vip.SetDefault("lockDistributor.heartbeatFrequency", DefaultLockDistributionHeartbeatFrequency)
-	vip.SetDefault("tracing.type", DefaultTracingType)
+	vip.SetDefault("tracing.type", tracingconfigmodels.DefaultTracingType)
 }
 
 // Load default values based on business rules.
@@ -41,7 +43,7 @@ func loadBusinessDefaultValues(out *Config) error {
 
 	// Load default tracing configuration
 	if out.Tracing == nil {
-		out.Tracing = &TracingConfig{Enabled: false}
+		out.Tracing = &tracingconfigmodels.TracingConfig{Enabled: false}
 	}
 
 	// TODO Load default values based on business rules

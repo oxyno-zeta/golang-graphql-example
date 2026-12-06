@@ -7,6 +7,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
+	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
 // Generate metrics instance
@@ -15,7 +16,7 @@ var metricsCtx = metrics.NewService()
 var integrationTestsCfg *config.Config = &config.Config{
 	Server:  &config.ServerConfig{},
 	Log:     &config.LogConfig{Level: "debug", Format: "human"},
-	Tracing: &config.TracingConfig{Enabled: false},
+	Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
 	OIDCAuthentication: &config.OIDCAuthConfig{
 		ClientID:          "client-without-secret",
 		StateLifetime:     config.DefaultOIDCStateLifetime,

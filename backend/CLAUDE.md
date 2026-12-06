@@ -159,6 +159,8 @@ The database configuration model lives in `database/models/config`. Pass `databa
 
 The AMQP configuration model lives in `messagebus/amqp/models/config`. Pass `amqpbusmessage.WithConfigProvider(func() *amqpconfigmodels.AMQPConfig)` to `amqpbusmessage.NewService` for current settings on connection and channel setup. The constructor requires the provider, logger, tracing, signal handler, and metrics services.
 
+The tracing configuration model lives in `tracing/models/config`. Pass `tracing.WithConfigProvider(func() *tracingconfigmodels.TracingConfig)` to `tracing.New`. The constructor requires the provider, and `InitializeAndReload` reads the current settings each time.
+
 | Package                 | Responsibility                                           |
 | ----------------------- | -------------------------------------------------------- |
 | `config/`               | YAML config with live reload via Viper                   |
