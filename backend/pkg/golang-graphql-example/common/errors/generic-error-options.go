@@ -38,7 +38,18 @@ func WithErrorMessage(errMsg string) GenericErrorOption {
 
 // WithError will save the error as main error and will add stack trace if not present.
 func WithError(err error) GenericErrorOption {
-	return func(ge *GenericError) { ge.err = errors.WithStack(err) }
+	return func(ge *GenericError) {
+		// Check if stack trace is already present to avoid adding it again
+		if _, ok := err.(stackTracerError); ok {
+			// Save error
+			ge.err = err
+			// Stop
+			return
+		}
+
+		// Add stack trace
+		ge.err = errors.WithStack(err)
+	}
 }
 
 // WithExtensions will replace custom extensions map.
@@ -55,7 +66,18 @@ func AddExtension(key string, val any) GenericErrorOption {
 // WithPublicError will replace the public error and will add stack trace if not present.
 // This error will be returned on API responses for example.
 func WithPublicError(err error) GenericErrorOption {
-	return func(ge *GenericError) { ge.publicError = errors.WithStack(err) }
+	return func(ge *GenericError) {
+		// Check if stack trace is already present to avoid adding it again
+		if _, ok := err.(stackTracerError); ok {
+			// Save error
+			ge.publicError = err
+			// Stop
+			return
+		}
+
+		// Add stack trace
+		ge.publicError = errors.WithStack(err)
+	}
 }
 
 // WithPublicErrorMessage will create an error from public error message provided.
