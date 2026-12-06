@@ -12,6 +12,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email"
+	smtpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email/models/config"
 	lockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
@@ -131,8 +132,16 @@ func setupBasicsServices(_ []string, sv *services) {
 	sv.db = db
 
 	// Create new mail service
-	mailSvc := email.NewService(cfgManager, logger)
-	// Try to connect
+	mailSvc, err := email.NewService(
+		email.WithConfigProvider(func() *smtpconfigmodels.SMTPConfig { return cfgManager.GetConfig().SMTP }),
+		email.WithLogger(logger),
+	)
+	if err != nil {
+		logger.Fatal(err)
+
+		return
+	}
+	// Initialize SMTP
 	err = mailSvc.InitializeAndReload()
 	// Check error
 	if err != nil {

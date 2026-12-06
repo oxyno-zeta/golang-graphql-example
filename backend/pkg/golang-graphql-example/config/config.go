@@ -5,6 +5,7 @@ import (
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
+	smtpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	amqpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
@@ -44,7 +45,7 @@ type Config struct {
 	LockDistributor        *lockdistributorconfigmodels.LockDistributorConfig `mapstructure:"lockDistributor"        json:"lockDistributor,omitempty"        validate:"required"`
 	OIDCAuthentication     *OIDCAuthConfig                                    `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
 	OPAServerAuthorization *OPAServerAuthorization                            `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
-	SMTP                   *SMTPConfig                                        `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
+	SMTP                   *smtpconfigmodels.SMTPConfig                       `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
 	AMQP                   *amqpconfigmodels.AMQPConfig                       `mapstructure:"amqp"                   json:"amqp,omitempty"                   validate:"omitempty"`
 }
 
@@ -103,18 +104,4 @@ type ServerCorsConfig struct {
 	AllowHeaders            []string `mapstructure:"allowHeaders"            json:"allowHeaders,omitempty"`
 	ExposeHeaders           []string `mapstructure:"exposeHeaders"           json:"exposeHeaders,omitempty"`
 	UseDefaultConfiguration bool     `mapstructure:"useDefaultConfiguration" json:"useDefaultConfiguration,omitempty"`
-}
-
-// SMTPConfig SMTP Configuration.
-type SMTPConfig struct {
-	Username           *credentials.Config `mapstructure:"username"           json:"username,omitempty"`
-	Password           *credentials.Config `mapstructure:"password"           json:"password,omitempty"`
-	Host               string              `mapstructure:"host"               json:"host,omitempty"               validation:"fqdn,required"`
-	Encryption         string              `mapstructure:"encryption"         json:"encryption,omitempty"         validation:"omitempty,oneof=NONE TLS SSL"`
-	AuthenticationType string              `mapstructure:"authenticationType" json:"authenticationType,omitempty" validation:"omitempty,oneof=PLAIN LOGIN CRAM-MD5"`
-	ConnectTimeout     string              `mapstructure:"connectTimeout"     json:"connectTimeout,omitempty"`
-	SendTimeout        string              `mapstructure:"sendTimeout"        json:"sendTimeout,omitempty"`
-	Port               int                 `mapstructure:"port"               json:"port,omitempty"               validation:"gt=0,required"`
-	KeepAlive          bool                `mapstructure:"keepAlive"          json:"keepAlive,omitempty"`
-	TLSSkipVerify      bool                `mapstructure:"tlsSkipVerify"      json:"tlsSkipVerify,omitempty"`
 }

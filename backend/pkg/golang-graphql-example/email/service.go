@@ -8,24 +8,14 @@ import (
 
 	spmail "github.com/xhit/go-simple-mail/v2"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	smtpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
 
-const (
-	CfgEncryptionNone        = "NONE"
-	CfgEncryptionTLS         = "TLS"
-	CfgEncryptionSSL         = "SSL"
-	CfgAuthenticationPlain   = "PLAIN"
-	CfgAuthenticationLogin   = "LOGIN"
-	CfgAuthenticationCRAMMD5 = "CRAM-MD5"
-	CfgDefaultTimeout        = 10 * time.Second
-)
-
 type service struct {
-	logger     log.Logger
-	cfgManager config.Manager
-	server     *spmail.SMTPServer
+	ConfigProvider func() *smtpconfigmodels.SMTPConfig `validate:"required"`
+	Logger         log.Logger                          `validate:"required,nostructlevel"`
+	server         *spmail.SMTPServer
 }
 
 func (*service) NewEmail() Email {
@@ -36,13 +26,12 @@ func (*service) NewEmail() Email {
 }
 
 func (s *service) InitializeAndReload() error {
-	// Get configuration
-	cfg := s.cfgManager.GetConfig().SMTP
+	cfg := s.ConfigProvider()
 
 	// Check if configuration exists
 	// If it is equal to nil, skip connect
 	if cfg == nil {
-		s.logger.Info("SMTP configuration not present, server creation skipped")
+		s.Logger.Info("SMTP configuration not present, server creation skipped")
 
 		// Force flush created service
 		// In case of reload done with previously created service
@@ -51,7 +40,7 @@ func (s *service) InitializeAndReload() error {
 		return nil
 	}
 
-	s.logger.Debug("Trying to create SMTP server")
+	s.Logger.Debug("Trying to create SMTP server")
 
 	// Create SMTP client server
 	server := spmail.NewSMTPClient()
@@ -71,11 +60,11 @@ func (s *service) InitializeAndReload() error {
 
 	// Encryption (default value is TLS)
 	switch cfg.Encryption {
-	case CfgEncryptionTLS:
+	case smtpconfigmodels.CfgEncryptionTLS:
 		server.Encryption = spmail.EncryptionTLS
-	case CfgEncryptionNone:
+	case smtpconfigmodels.CfgEncryptionNone:
 		server.Encryption = spmail.EncryptionNone
-	case CfgEncryptionSSL:
+	case smtpconfigmodels.CfgEncryptionSSL:
 		server.Encryption = spmail.EncryptionSSL
 	default:
 		server.Encryption = spmail.EncryptionTLS
@@ -85,11 +74,11 @@ func (s *service) InitializeAndReload() error {
 	if cfg.Username != nil && cfg.Password != nil {
 		// Authentication type
 		switch cfg.AuthenticationType {
-		case CfgAuthenticationPlain:
+		case smtpconfigmodels.CfgAuthenticationPlain:
 			server.Authentication = spmail.AuthPlain
-		case CfgAuthenticationLogin:
+		case smtpconfigmodels.CfgAuthenticationLogin:
 			server.Authentication = spmail.AuthLogin
-		case CfgAuthenticationCRAMMD5:
+		case smtpconfigmodels.CfgAuthenticationCRAMMD5:
 			server.Authentication = spmail.AuthCRAMMD5
 		default:
 			server.Authentication = spmail.AuthPlain
@@ -102,7 +91,7 @@ func (s *service) InitializeAndReload() error {
 	// Check if connect timeout isn't set
 	if cfg.ConnectTimeout == "" {
 		// Timeout for connect to SMTP Server
-		server.ConnectTimeout = CfgDefaultTimeout
+		server.ConnectTimeout = smtpconfigmodels.CfgDefaultTimeout
 	} else {
 		// Parse connect timeout duration
 		connectTimeoutDur, err := time.ParseDuration(cfg.ConnectTimeout)
@@ -117,7 +106,7 @@ func (s *service) InitializeAndReload() error {
 	// Check if send timeout isn't set
 	if cfg.SendTimeout == "" {
 		// Timeout for send the data and wait respond
-		server.SendTimeout = CfgDefaultTimeout
+		server.SendTimeout = smtpconfigmodels.CfgDefaultTimeout
 	} else {
 		// Parse send timeout duration
 		sendTimeoutDur, err := time.ParseDuration(cfg.SendTimeout)
@@ -139,7 +128,7 @@ func (s *service) InitializeAndReload() error {
 	// Save SMTP server
 	s.server = server
 
-	s.logger.Info("SMTP server created")
+	s.Logger.Info("SMTP server created")
 
 	return nil
 }
@@ -165,7 +154,7 @@ func (s *service) Check() error {
 func (s *service) Send(em Email) error {
 	// Check if server exists, if not, skip send
 	if s.server == nil {
-		s.logger.Debug(
+		s.Logger.Debug(
 			"SMTP server not present (because configuration wasn't present probably), send skipped",
 		)
 

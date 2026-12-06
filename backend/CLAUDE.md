@@ -163,6 +163,8 @@ The tracing configuration model lives in `tracing/models/config`. Pass `tracing.
 
 The lock distributor configuration model lives in `lockdistributor/sql/models/config`. Its constructor requires a config provider, database, and logger. `InitializeAndReload` reads the current settings through the provider each time.
 
+The SMTP configuration model lives in `email/models/config`. The email constructor requires a config provider and a logger. `InitializeAndReload` reads the current SMTP settings each time. A nil SMTP configuration disables delivery.
+
 | Package                 | Responsibility                                           |
 | ----------------------- | -------------------------------------------------------- |
 | `config/`               | YAML config with live reload via Viper                   |

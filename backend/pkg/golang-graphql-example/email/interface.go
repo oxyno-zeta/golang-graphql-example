@@ -3,10 +3,10 @@ package email
 import (
 	"time"
 
-	spmail "github.com/xhit/go-simple-mail/v2"
+	"emperror.dev/errors"
+	"github.com/go-playground/validator/v10"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
+	spmail "github.com/xhit/go-simple-mail/v2"
 )
 
 //go:generate mockgen -destination=./mocks/mock_Service.go -package=mocks github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email Service
@@ -77,6 +77,24 @@ type Email interface {
 	GetEmail() *spmail.Email
 }
 
-func NewService(cfgManager config.Manager, logger log.Logger) Service {
-	return &service{cfgManager: cfgManager, logger: logger}
+var validateOptions = validator.New()
+
+// NewService validates the required options and creates an email service.
+// Call InitializeAndReload to configure SMTP.
+func NewService(opts ...Option) (Service, error) {
+	svc := &service{}
+
+	for _, opt := range opts {
+		if opt == nil {
+			return nil, errors.New("email option must not be nil")
+		}
+
+		opt(svc)
+	}
+
+	if err := validateOptions.Struct(svc); err != nil {
+		return nil, errors.Wrap(err, "invalid email options")
+	}
+
+	return svc, nil
 }
