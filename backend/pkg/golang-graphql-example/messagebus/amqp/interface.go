@@ -5,13 +5,10 @@ import (
 	"time"
 
 	"emperror.dev/errors"
+	"github.com/go-playground/validator/v10"
 	"github.com/rabbitmq/amqp091-go"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
+	amqpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp/models/config"
 )
 
 var (
@@ -85,9 +82,9 @@ type ConsumeConfigInput struct {
 
 // ExtraSetupInput Extra setup input object.
 type ExtraSetupInput struct {
-	Exchanges  []*config.AMQPExchangeConfig
-	Queues     []*config.AMQPQueueConfig
-	QueueBinds []*config.AMQPQueueBindConfig
+	Exchanges  []*amqpconfigmodels.AMQPExchangeConfig
+	Queues     []*amqpconfigmodels.AMQPQueueConfig
+	QueueBinds []*amqpconfigmodels.AMQPQueueBindConfig
 }
 
 // Service represents the AMQP client.
@@ -124,19 +121,24 @@ type Service interface {
 	ExtraSetup(input *ExtraSetupInput) error
 }
 
-func NewService(
-	logger log.Logger,
-	cfgManager config.Manager,
-	tracingSvc tracing.Service,
-	signalHandlerSvc signalhandler.Service,
-	metricsSvc metrics.Service,
-) Service {
-	return &amqpService{
-		logger:           logger,
-		cfgManager:       cfgManager,
-		tracingSvc:       tracingSvc,
-		signalHandlerSvc: signalHandlerSvc,
-		metricsSvc:       metricsSvc,
-		consumerTags:     []string{},
+var validateOptions = validator.New()
+
+// NewService validates the required options and creates an AMQP service.
+// Call Connect to open the broker connections.
+func NewService(opts ...Option) (Service, error) {
+	svc := &amqpService{consumerTags: []string{}}
+
+	for _, opt := range opts {
+		if opt == nil {
+			return nil, errors.New("AMQP option must not be nil")
+		}
+
+		opt(svc)
 	}
+
+	if err := validateOptions.Struct(svc); err != nil {
+		return nil, errors.Wrap(err, "invalid AMQP options")
+	}
+
+	return svc, nil
 }

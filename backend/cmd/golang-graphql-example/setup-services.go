@@ -15,6 +15,7 @@ import (
 	lockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	amqpbusmessage "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp"
+	amqpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
@@ -159,13 +160,18 @@ func setupBasicsServices(_ []string, sv *services) {
 	// Check if amqp have configuration set
 	if cfg.AMQP != nil {
 		// Create amqp bus message service
-		amqpSvc = amqpbusmessage.NewService(
-			logger,
-			cfgManager,
-			tracingSvc,
-			signalHandlerSvc,
-			metricsSvc,
+		amqpSvc, err = amqpbusmessage.NewService(
+			amqpbusmessage.WithConfigProvider(func() *amqpconfigmodels.AMQPConfig { return cfgManager.GetConfig().AMQP }),
+			amqpbusmessage.WithLogger(logger),
+			amqpbusmessage.WithTracingService(tracingSvc),
+			amqpbusmessage.WithSignalHandlerService(signalHandlerSvc),
+			amqpbusmessage.WithMetricsService(metricsSvc),
 		)
+		if err != nil {
+			logger.Fatal(err)
+
+			return
+		}
 		// Connect
 		err = amqpSvc.Connect()
 		// Check error

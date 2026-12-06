@@ -5,7 +5,7 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	amqpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp/models/config"
 )
 
 func (as *amqpService) ExtraSetup(input *ExtraSetupInput) error {
@@ -21,7 +21,7 @@ func (as *amqpService) ExtraSetup(input *ExtraSetupInput) error {
 	}
 
 	// Build configuration
-	cfg := &config.AMQPConfig{
+	cfg := &amqpconfigmodels.AMQPConfig{
 		Exchanges:  input.Exchanges,
 		Queues:     input.Queues,
 		QueueBinds: input.QueueBinds,
@@ -30,7 +30,7 @@ func (as *amqpService) ExtraSetup(input *ExtraSetupInput) error {
 	return as.setup(cfg, chann)
 }
 
-func (*amqpService) setup(cfg *config.AMQPConfig, chann *amqp.Channel) error {
+func (*amqpService) setup(cfg *amqpconfigmodels.AMQPConfig, chann *amqp.Channel) error {
 	// Declare exchanges
 	// Loop over exchange configurations
 	for _, it := range cfg.Exchanges {

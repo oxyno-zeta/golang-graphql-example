@@ -157,6 +157,8 @@ All application code lives under `pkg/golang-graphql-example/`. Strategy 1, movi
 
 The database configuration model lives in `database/models/config`. Pass `database.WithConfigProvider(func() *databaseconfigmodels.DatabaseConfig)` to `database.NewDatabase` so connections and reconnects read the current database settings. The constructor returns an error if the config provider, connection name, logger, metrics service, or tracing service is missing.
 
+The AMQP configuration model lives in `messagebus/amqp/models/config`. Pass `amqpbusmessage.WithConfigProvider(func() *amqpconfigmodels.AMQPConfig)` to `amqpbusmessage.NewService` for current settings on connection and channel setup. The constructor requires the provider, logger, tracing, signal handler, and metrics services.
+
 | Package                 | Responsibility                                           |
 | ----------------------- | -------------------------------------------------------- |
 | `config/`               | YAML config with live reload via Viper                   |

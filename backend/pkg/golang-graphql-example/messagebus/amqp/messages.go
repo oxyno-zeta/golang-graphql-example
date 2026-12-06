@@ -20,25 +20,25 @@ func (as *amqpService) Publish(
 	publishCfg *PublishConfigInput,
 ) (err error) {
 	// Increase active request counter
-	as.signalHandlerSvc.IncreaseActiveRequestCounter()
+	as.SignalHandlerService.IncreaseActiveRequestCounter()
 	// Get trace from context
-	ctx, trace := as.tracingSvc.StartTrace(ctx, tracingPublishOperation)
+	ctx, trace := as.TracingService.StartTrace(ctx, tracingPublishOperation)
 	// Defer the closing trace
 	defer func() {
 		// Decrease active request counter
-		as.signalHandlerSvc.DecreaseActiveRequestCounter()
+		as.SignalHandlerService.DecreaseActiveRequestCounter()
 		// Check if error is set
 		if err != nil {
 			// Mark trace as in error
 			trace.MarkAsError()
 			// Increase failed counter
-			as.metricsSvc.IncreaseFailedAMQPPublishedMessage(
+			as.MetricsService.IncreaseFailedAMQPPublishedMessage(
 				publishCfg.Exchange,
 				publishCfg.RoutingKey,
 			)
 		} else {
 			// Increase success counter
-			as.metricsSvc.IncreaseSuccessfullyAMQPPublishedMessage(publishCfg.Exchange, publishCfg.RoutingKey)
+			as.MetricsService.IncreaseSuccessfullyAMQPPublishedMessage(publishCfg.Exchange, publishCfg.RoutingKey)
 		}
 		// Close trace
 		trace.Finish()
@@ -253,7 +253,7 @@ func (as *amqpService) Consume(
 		}
 
 		// Check if system isn't closing
-		if as.signalHandlerSvc.IsStoppingSystem() {
+		if as.SignalHandlerService.IsStoppingSystem() {
 			// Closing in progress
 			// Just stop consume
 			logger.Info("consume stopped, system is stopping")
@@ -330,7 +330,7 @@ func (as *amqpService) Consume(
 			}
 
 			// Increase active request counter
-			as.signalHandlerSvc.IncreaseActiveRequestCounter()
+			as.SignalHandlerService.IncreaseActiveRequestCounter()
 
 			manageMsgFn := func(d amqp091.Delivery) { //nolint:contextcheck // False positive
 				// Create handler
@@ -427,7 +427,7 @@ func (as *amqpService) Consume(
 						}
 
 						// Increase failed counter
-						as.metricsSvc.IncreaseFailedAMQPConsumedMessage(
+						as.MetricsService.IncreaseFailedAMQPConsumedMessage(
 							consumeCfg.QueueName,
 							d.ConsumerTag,
 							d.RoutingKey,
@@ -446,7 +446,7 @@ func (as *amqpService) Consume(
 
 						childLogger.Info("message successfully consumed")
 						// Increase success counter
-						as.metricsSvc.IncreaseSuccessfullyAMQPConsumedMessage(
+						as.MetricsService.IncreaseSuccessfullyAMQPConsumedMessage(
 							consumeCfg.QueueName,
 							d.ConsumerTag,
 							d.RoutingKey,
@@ -465,7 +465,7 @@ func (as *amqpService) Consume(
 				}
 
 				// Decrease active request counter
-				as.signalHandlerSvc.DecreaseActiveRequestCounter()
+				as.SignalHandlerService.DecreaseActiveRequestCounter()
 			}
 
 			// Check if not in routines is enabled or not

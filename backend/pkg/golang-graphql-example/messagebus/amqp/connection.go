@@ -10,8 +10,8 @@ import (
 	"github.com/rabbitmq/amqp091-go"
 	"github.com/samber/lo"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
+	amqpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
@@ -20,16 +20,16 @@ import (
 const rabbitmqAlreadyClosedErrorMessage = "CHANNEL_ERROR - expected 'channel.open'"
 
 type amqpService struct {
-	logger              log.Logger
-	cfgManager          config.Manager
-	tracingSvc          tracing.Service
-	signalHandlerSvc    signalhandler.Service
-	metricsSvc          metrics.Service
-	publisherConnection *amqp091.Connection
-	publisherChannel    *amqp091.Channel
-	consumerConnection  *amqp091.Connection
-	consumerChannel     *amqp091.Channel
-	consumerTags        []string
+	Logger               log.Logger                          `validate:"required,nostructlevel"`
+	ConfigProvider       func() *amqpconfigmodels.AMQPConfig `validate:"required"`
+	TracingService       tracing.Service                     `validate:"required,nostructlevel"`
+	SignalHandlerService signalhandler.Service               `validate:"required,nostructlevel"`
+	MetricsService       metrics.Service                     `validate:"required,nostructlevel"`
+	publisherConnection  *amqp091.Connection
+	publisherChannel     *amqp091.Channel
+	consumerConnection   *amqp091.Connection
+	consumerChannel      *amqp091.Channel
+	consumerTags         []string
 }
 
 func (as *amqpService) Reconnect() error {
@@ -92,7 +92,7 @@ func (as *amqpService) Close() error {
 }
 
 func (as *amqpService) Connect() error {
-	as.logger.Debugf("Trying to connect AMQP bus")
+	as.Logger.Debugf("Trying to connect AMQP bus")
 
 	// Connect publisher
 	err := as.connectPublisher()
@@ -115,7 +115,7 @@ func (as *amqpService) Connect() error {
 	)
 	go as.reconnect(func() *amqp091.Connection { return as.consumerConnection }, as.connectConsumer)
 
-	as.logger.Info("Successfully connected to AMQP broker")
+	as.Logger.Info("Successfully connected to AMQP broker")
 
 	// Default
 	return nil
@@ -135,7 +135,7 @@ func (as *amqpService) reconnectChannel(
 		// Check if reason is set, if not set, it is because the close is coming from application side
 		// Due to a reconnect on connection for example
 		if errReason == nil {
-			as.logger.Debug(
+			as.Logger.Debug(
 				"Reconnection channel handler have detected an application closing channel event => skip channel reconnection",
 			)
 
@@ -144,14 +144,14 @@ func (as *amqpService) reconnectChannel(
 		// Check if connection is alive
 		if getConnection().IsClosed() {
 			// Stop
-			as.logger.Info(
+			as.Logger.Info(
 				"Reconnection channel handler have detected that channel connection is closed => skip channel reconnection",
 			)
 
 			break
 		}
 
-		as.logger.Error(
+		as.Logger.Error(
 			errors.Wrap(
 				errReason,
 				"Attempting to reconnect to AMQP channel because channel was closed due to error",
@@ -163,7 +163,7 @@ func (as *amqpService) reconnectChannel(
 			// Check if connection is alive (again)
 			if getConnection().IsClosed() {
 				// Stop
-				as.logger.Info(
+				as.Logger.Info(
 					"Reconnection channel handler have detected that channel connection is closed => skip channel reconnection",
 				)
 
@@ -176,12 +176,12 @@ func (as *amqpService) reconnectChannel(
 			// Check if error is empty, meaning that connection is done
 			if err == nil {
 				// Reconnect is done
-				as.logger.Info("Reconnection to AMQP channel successful")
+				as.Logger.Info("Reconnection to AMQP channel successful")
 
 				break
 			}
 
-			as.logger.Error(errors.Wrap(err, "Reconnection to AMQP channel failed"))
+			as.Logger.Error(errors.Wrap(err, "Reconnection to AMQP channel failed"))
 		}
 	}
 }
@@ -196,14 +196,14 @@ func (as *amqpService) reconnect(getConnection func() *amqp091.Connection, conne
 
 		// Check if reason is set, if not set, it is because the close is coming from application side
 		if errReason == nil {
-			as.logger.Debug(
+			as.Logger.Debug(
 				"Reconnection handler have detected an application closing connection event => skip reconnection",
 			)
 
 			break
 		}
 
-		as.logger.Error(
+		as.Logger.Error(
 			errors.Wrap(
 				errReason,
 				"Attempting to reconnect to AMQP broker because connection was closed due to error",
@@ -219,12 +219,12 @@ func (as *amqpService) reconnect(getConnection func() *amqp091.Connection, conne
 			// Check if error is empty, meaning that connection is done
 			if err == nil {
 				// Reconnect is done
-				as.logger.Info("Reconnection to AMQP broker successful")
+				as.Logger.Info("Reconnection to AMQP broker successful")
 
 				break
 			}
 
-			as.logger.Error(errors.Wrap(err, "Reconnection to AMQP broker failed"))
+			as.Logger.Error(errors.Wrap(err, "Reconnection to AMQP broker failed"))
 		}
 	}
 }
@@ -246,7 +246,7 @@ func (as *amqpService) connectPublisher() error {
 			err2 := conn.Close()
 			// Check error
 			if err2 != nil {
-				as.logger.Error(
+				as.Logger.Error(
 					errors.Wrap(err2, "connection close error created by channel creation error"),
 				)
 			}
@@ -297,7 +297,7 @@ func (as *amqpService) connectConsumer() error {
 			err2 := conn.Close()
 			// Check error
 			if err2 != nil {
-				as.logger.Error(
+				as.Logger.Error(
 					errors.Wrap(err2, "connection close error created by channel creation error"),
 				)
 			}
@@ -351,13 +351,12 @@ func (as *amqpService) connectChannelPublisher(conn *amqp091.Connection) (*amqp0
 }
 
 func (as *amqpService) connectChannelDefault(conn *amqp091.Connection) (*amqp091.Channel, error) {
-	// Get configuration
-	cfg := as.cfgManager.GetConfig()
+	amqpCfg := as.ConfigProvider()
+	if amqpCfg == nil {
+		return nil, errors.New("AMQP configuration is missing")
+	}
 
-	// Get AMQP message bus config
-	amqpCfg := cfg.AMQP
-
-	as.logger.Debugf("Trying to create a channel on connection to AMQP bus")
+	as.Logger.Debugf("Trying to create a channel on connection to AMQP bus")
 	// Create channel with configuration
 	chann, err := as.createConfiguredChannel(conn, amqpCfg.ChannelQos)
 	// Check error
@@ -376,11 +375,10 @@ func (as *amqpService) connectChannelDefault(conn *amqp091.Connection) (*amqp091
 }
 
 func (as *amqpService) connect() (*amqp091.Connection, error) {
-	// Get configuration
-	cfg := as.cfgManager.GetConfig()
-
-	// Get AMQP message bus config
-	amqpCfg := cfg.AMQP
+	amqpCfg := as.ConfigProvider()
+	if amqpCfg == nil || amqpCfg.Connection == nil || amqpCfg.Connection.URL == nil {
+		return nil, errors.New("AMQP connection URL configuration is missing")
+	}
 
 	// Initialize heartbeat
 	var heartbeat time.Duration
@@ -453,7 +451,7 @@ func (as *amqpService) connect() (*amqp091.Connection, error) {
 		)
 	}
 
-	as.logger.Debugf("Trying to establish connection to AMQP bus")
+	as.Logger.Debugf("Trying to establish connection to AMQP bus")
 	// Connect
 	conn, err := amqp091.DialConfig(fullURL.String(), connACfg)
 	// Check error
@@ -466,7 +464,7 @@ func (as *amqpService) connect() (*amqp091.Connection, error) {
 
 func (*amqpService) createConfiguredChannel(
 	conn *amqp091.Connection,
-	channelQosCfg *config.AMQPChannelQosConfig,
+	channelQosCfg *amqpconfigmodels.AMQPChannelQosConfig,
 ) (*amqp091.Channel, error) {
 	// Create channel
 	chann, err := conn.Channel()
