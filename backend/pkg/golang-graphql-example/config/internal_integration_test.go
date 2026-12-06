@@ -15,6 +15,7 @@ import (
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
+	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
@@ -81,7 +82,7 @@ database:
 				},
 				Server:         &ServerConfig{Port: 8080},
 				InternalServer: &ServerConfig{Port: 9090},
-				LockDistributor: &LockDistributorConfig{
+				LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 					HeartbeatFrequency: "1s",
 					LeaseDuration:      "3s",
 					TableName:          "locks",
@@ -230,7 +231,7 @@ tracing:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -284,7 +285,7 @@ log:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -390,7 +391,7 @@ oidcAuthentication:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -455,7 +456,7 @@ oidcAuthentication:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -564,7 +565,7 @@ tracing:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -609,7 +610,7 @@ configuration with error
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -715,7 +716,7 @@ opaServerAuthorization:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -776,7 +777,7 @@ opaServerAuthorization:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -874,7 +875,7 @@ database:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -982,7 +983,7 @@ opaServerAuthorization:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",
@@ -1043,7 +1044,7 @@ opaServerAuthorization:
 			Driver:        "POSTGRES",
 			ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 		},
-		LockDistributor: &LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			HeartbeatFrequency: "1s",
 			LeaseDuration:      "3s",
 			TableName:          "locks",

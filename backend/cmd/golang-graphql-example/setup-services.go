@@ -13,6 +13,7 @@ import (
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email"
 	lockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
+	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	amqpbusmessage "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp"
 	amqpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp/models/config"
@@ -145,18 +146,27 @@ func setupBasicsServices(_ []string, sv *services) {
 	sv.mailSvc = mailSvc
 
 	// Create lock distributor service
-	ld := lockdistributor.NewService(cfgManager, db)
+	ld, err := lockdistributor.NewService(
+		lockdistributor.WithConfigProvider(func() *lockdistributorconfigmodels.LockDistributorConfig {
+			return cfgManager.GetConfig().LockDistributor
+		}),
+		lockdistributor.WithDatabase(db),
+		lockdistributor.WithLogger(logger),
+	)
+	if err != nil {
+		logger.Fatal(err)
+
+		return
+	}
 	// Initialize lock distributor
-	err = ld.InitializeAndReload(logger)
+	err = ld.InitializeAndReload()
 	// Check error
 	if err != nil {
 		logger.Fatal(err)
 	}
 	// Add configuration reload hook
 	cfgManager.AddOnChangeHook(&config.HookDefinition{
-		Hook: func() error {
-			return ld.InitializeAndReload(logger)
-		},
+		Hook: ld.InitializeAndReload,
 	})
 	// Save
 	sv.ldSvc = ld

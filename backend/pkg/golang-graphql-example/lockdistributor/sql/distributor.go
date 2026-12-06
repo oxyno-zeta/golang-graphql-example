@@ -7,51 +7,54 @@ import (
 	"cirello.io/pglock"
 	"emperror.dev/errors"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
+	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
 
 type service struct {
-	cfgManager config.Manager
-	db         database.DB
-	cl         *pglock.Client
+	ConfigProvider func() *lockdistributorconfigmodels.LockDistributorConfig `validate:"required"`
+	Database       database.DB                                               `validate:"required,nostructlevel"`
+	Logger         log.Logger                                                `validate:"required,nostructlevel"`
+	cl             *pglock.Client
 }
 
-func (s *service) InitializeAndReload(logger log.Logger) error {
-	// Get configuration
-	cfg := s.cfgManager.GetConfig()
+func (s *service) InitializeAndReload() error {
+	cfg := s.ConfigProvider()
+	if cfg == nil {
+		return errors.New("lock distributor configuration is missing")
+	}
 
 	// Parse durations
-	ld, err := time.ParseDuration(cfg.LockDistributor.LeaseDuration)
+	ld, err := time.ParseDuration(cfg.LeaseDuration)
 	// Check error
 	if err != nil {
 		return errors.WithStack(err)
 	}
 
-	hf, err := time.ParseDuration(cfg.LockDistributor.HeartbeatFrequency)
+	hf, err := time.ParseDuration(cfg.HeartbeatFrequency)
 	// Check error
 	if err != nil {
 		return errors.WithStack(err)
 	}
 
 	// Get sql database
-	sqlDB, err := s.db.GetSQLDB()
+	sqlDB, err := s.Database.GetSQLDB()
 	// Check error
 	if err != nil {
 		return errors.WithStack(err)
 	}
 
 	// Log
-	logger.Debug("Trying to create lock distributor client")
+	s.Logger.Debug("Trying to create lock distributor client")
 
 	// Create pglock client
 	c, err := pglock.UnsafeNew(
 		sqlDB,
 		pglock.WithLeaseDuration(ld),
 		pglock.WithHeartbeatFrequency(hf),
-		pglock.WithCustomTable(cfg.LockDistributor.TableName),
-		pglock.WithLogger(logger.GetLockDistributorLogger()),
+		pglock.WithCustomTable(cfg.TableName),
+		pglock.WithLogger(s.Logger.GetLockDistributorLogger()),
 	)
 	// Check error
 	if err != nil {
@@ -69,7 +72,7 @@ func (s *service) InitializeAndReload(logger log.Logger) error {
 	s.cl = c
 
 	// Log
-	logger.Info("Successfully created lock distributor client")
+	s.Logger.Info("Successfully created lock distributor client")
 
 	return nil
 }

@@ -13,7 +13,6 @@ import (
 	reflect "reflect"
 
 	sqllockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
-	log "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -56,15 +55,15 @@ func (mr *MockServiceMockRecorder) GetLock(name any) *gomock.Call {
 }
 
 // InitializeAndReload mocks base method.
-func (m *MockService) InitializeAndReload(logger log.Logger) error {
+func (m *MockService) InitializeAndReload() error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "InitializeAndReload", logger)
+	ret := m.ctrl.Call(m, "InitializeAndReload")
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // InitializeAndReload indicates an expected call of InitializeAndReload.
-func (mr *MockServiceMockRecorder) InitializeAndReload(logger any) *gomock.Call {
+func (mr *MockServiceMockRecorder) InitializeAndReload() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InitializeAndReload", reflect.TypeOf((*MockService)(nil).InitializeAndReload), logger)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InitializeAndReload", reflect.TypeOf((*MockService)(nil).InitializeAndReload))
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
+	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	amqpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/messagebus/amqp/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
@@ -21,15 +22,6 @@ const DefaultPort = 8080
 // DefaultInternalPort Default internal port.
 const DefaultInternalPort = 9090
 
-// Default lock distributor table name.
-const DefaultLockDistributorTableName = "locks"
-
-// Default lock distribution lease duration.
-const DefaultLockDistributorLeaseDuration = "3s"
-
-// Default lock distributor heartbeat frequency.
-const DefaultLockDistributionHeartbeatFrequency = "1s"
-
 // DefaultOIDCScopes Default OIDC scopes.
 var DefaultOIDCScopes = []string{"openid", "email", "profile"}
 
@@ -44,23 +36,16 @@ const DefaultDatabaseDriver = "POSTGRES"
 
 // Config Configuration object.
 type Config struct {
-	Log                    *LogConfig                           `mapstructure:"log"                    json:"log,omitempty"`
-	Tracing                *tracingconfigmodels.TracingConfig   `mapstructure:"tracing"                json:"tracing,omitempty"`
-	Server                 *ServerConfig                        `mapstructure:"server"                 json:"server,omitempty"`
-	InternalServer         *ServerConfig                        `mapstructure:"internalServer"         json:"internalServer,omitempty"`
-	Database               *databaseconfigmodels.DatabaseConfig `mapstructure:"database"               json:"database,omitempty"               validate:"required"`
-	LockDistributor        *LockDistributorConfig               `mapstructure:"lockDistributor"        json:"lockDistributor,omitempty"        validate:"required"`
-	OIDCAuthentication     *OIDCAuthConfig                      `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
-	OPAServerAuthorization *OPAServerAuthorization              `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
-	SMTP                   *SMTPConfig                          `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
-	AMQP                   *amqpconfigmodels.AMQPConfig         `mapstructure:"amqp"                   json:"amqp,omitempty"                   validate:"omitempty"`
-}
-
-// LockDistributorConfig Lock distributor configuration.
-type LockDistributorConfig struct {
-	TableName          string `mapstructure:"tableName"          validate:"required" json:"tableName,omitempty"`
-	LeaseDuration      string `mapstructure:"leaseDuration"      validate:"required" json:"leaseDuration,omitempty"`
-	HeartbeatFrequency string `mapstructure:"heartbeatFrequency" validate:"required" json:"heartbeatFrequency,omitempty"`
+	Log                    *LogConfig                                         `mapstructure:"log"                    json:"log,omitempty"`
+	Tracing                *tracingconfigmodels.TracingConfig                 `mapstructure:"tracing"                json:"tracing,omitempty"`
+	Server                 *ServerConfig                                      `mapstructure:"server"                 json:"server,omitempty"`
+	InternalServer         *ServerConfig                                      `mapstructure:"internalServer"         json:"internalServer,omitempty"`
+	Database               *databaseconfigmodels.DatabaseConfig               `mapstructure:"database"               json:"database,omitempty"               validate:"required"`
+	LockDistributor        *lockdistributorconfigmodels.LockDistributorConfig `mapstructure:"lockDistributor"        json:"lockDistributor,omitempty"        validate:"required"`
+	OIDCAuthentication     *OIDCAuthConfig                                    `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
+	OPAServerAuthorization *OPAServerAuthorization                            `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
+	SMTP                   *SMTPConfig                                        `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
+	AMQP                   *amqpconfigmodels.AMQPConfig                       `mapstructure:"amqp"                   json:"amqp,omitempty"                   validate:"omitempty"`
 }
 
 // OIDCAuthConfig OpenID Connect authentication configurations.

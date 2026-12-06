@@ -19,6 +19,7 @@ import (
 	cmocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/mocks"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
+	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
@@ -40,15 +41,15 @@ type LockDistributorTestSuite struct {
 
 func (suite *LockDistributorTestSuite) SetupSuite() {
 	fmt.Println("SetupSuite phase")
-	lockTableName := config.DefaultLockDistributorTableName
+	lockTableName := lockdistributorconfigmodels.DefaultLockDistributorTableName
 
 	cfg := &config.Config{
 		Log:     &config.LogConfig{Level: "debug", Format: "human"},
 		Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
-		LockDistributor: &config.LockDistributorConfig{
+		LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 			TableName:          lockTableName,
-			LeaseDuration:      config.DefaultLockDistributorLeaseDuration,
-			HeartbeatFrequency: config.DefaultLockDistributionHeartbeatFrequency,
+			LeaseDuration:      lockdistributorconfigmodels.DefaultLockDistributorLeaseDuration,
+			HeartbeatFrequency: lockdistributorconfigmodels.DefaultLockDistributionHeartbeatFrequency,
 		},
 		Database: &databaseconfigmodels.DatabaseConfig{
 			Driver: config.DefaultDatabaseDriver,
@@ -86,8 +87,15 @@ func (suite *LockDistributorTestSuite) SetupSuite() {
 	err = db.Connect()
 	suite.NoError(err)
 
-	ld := NewService(cfgManagerMock, db)
-	err = ld.InitializeAndReload(logger)
+	ld, err := NewService(
+		WithConfigProvider(func() *lockdistributorconfigmodels.LockDistributorConfig {
+			return cfgManagerMock.GetConfig().LockDistributor
+		}),
+		WithDatabase(db),
+		WithLogger(logger),
+	)
+	suite.Require().NoError(err)
+	err = ld.InitializeAndReload()
 	suite.NoError(err)
 
 	suite.db = db
@@ -215,8 +223,15 @@ func (suite *LockDistributorTestSuite) TestAcquireWithContext_Regression_Heartbe
 	suite.NoError(secondDB.Connect())
 	defer func() { suite.NoError(secondDB.Close()) }()
 
-	secondService := NewService(suite.cfgManager, secondDB)
-	suite.NoError(secondService.InitializeAndReload(suite.logger))
+	secondService, err := NewService(
+		WithConfigProvider(func() *lockdistributorconfigmodels.LockDistributorConfig {
+			return suite.cfgManager.GetConfig().LockDistributor
+		}),
+		WithDatabase(secondDB),
+		WithLogger(suite.logger),
+	)
+	suite.Require().NoError(err)
+	suite.NoError(secondService.InitializeAndReload())
 
 	first := suite.ld.GetLock("regression-heartbeat-lock")
 	suite.NoError(first.AcquireWithContext(context.Background()))

@@ -161,6 +161,8 @@ The AMQP configuration model lives in `messagebus/amqp/models/config`. Pass `amq
 
 The tracing configuration model lives in `tracing/models/config`. Pass `tracing.WithConfigProvider(func() *tracingconfigmodels.TracingConfig)` to `tracing.New`. The constructor requires the provider, and `InitializeAndReload` reads the current settings each time.
 
+The lock distributor configuration model lives in `lockdistributor/sql/models/config`. Its constructor requires a config provider, database, and logger. `InitializeAndReload` reads the current settings through the provider each time.
+
 | Package                 | Responsibility                                           |
 | ----------------------- | -------------------------------------------------------- |
 | `config/`               | YAML config with live reload via Viper                   |

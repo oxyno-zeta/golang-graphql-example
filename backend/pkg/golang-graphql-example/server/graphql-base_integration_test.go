@@ -31,6 +31,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	lockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
+	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
@@ -84,8 +85,15 @@ func (suite *GraphQLTestSuite) SetupSuite() {
 	err = db.Connect()
 	suite.NoError(err)
 	// Create lockdistributor
-	ld := lockdistributor.NewService(cfgManagerMock, db)
-	err = ld.InitializeAndReload(logger)
+	ld, err := lockdistributor.NewService(
+		lockdistributor.WithConfigProvider(func() *lockdistributorconfigmodels.LockDistributorConfig {
+			return cfgManagerMock.GetConfig().LockDistributor
+		}),
+		lockdistributor.WithDatabase(db),
+		lockdistributor.WithLogger(logger),
+	)
+	suite.Require().NoError(err)
+	err = ld.InitializeAndReload()
 	suite.NoError(err)
 	// Create authentication service
 	authCl := authentication.NewService(cfgManagerMock)

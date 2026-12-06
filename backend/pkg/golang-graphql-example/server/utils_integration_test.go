@@ -6,6 +6,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
+	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
@@ -27,10 +28,10 @@ var integrationTestsCfg *config.Config = &config.Config{
 		Scopes:            config.DefaultOIDCScopes,
 		CookieName:        config.DefaultCookieName,
 	},
-	LockDistributor: &config.LockDistributorConfig{
-		TableName:          config.DefaultLockDistributorTableName,
-		LeaseDuration:      config.DefaultLockDistributorLeaseDuration,
-		HeartbeatFrequency: config.DefaultLockDistributionHeartbeatFrequency,
+	LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
+		TableName:          lockdistributorconfigmodels.DefaultLockDistributorTableName,
+		LeaseDuration:      lockdistributorconfigmodels.DefaultLockDistributorLeaseDuration,
+		HeartbeatFrequency: lockdistributorconfigmodels.DefaultLockDistributionHeartbeatFrequency,
 	},
 	Database: &databaseconfigmodels.DatabaseConfig{
 		Driver: config.DefaultDatabaseDriver,
