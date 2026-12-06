@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
@@ -31,15 +32,15 @@ func Test_loadBusinessDefaultValues(t *testing.T) {
 			name: "oidc",
 			args: args{
 				out: &Config{
-					OIDCAuthentication: &OIDCAuthConfig{},
+					OIDCAuthentication: &oidcconfigmodels.OIDCAuthConfig{},
 				},
 			},
 			expectedCfg: &Config{
 				Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
-				OIDCAuthentication: &OIDCAuthConfig{
-					StateLifetime: DefaultOIDCStateLifetime,
-					Scopes:        DefaultOIDCScopes,
-					CookieName:    DefaultCookieName,
+				OIDCAuthentication: &oidcconfigmodels.OIDCAuthConfig{
+					StateLifetime: oidcconfigmodels.DefaultOIDCStateLifetime,
+					Scopes:        oidcconfigmodels.DefaultOIDCScopes,
+					CookieName:    oidcconfigmodels.DefaultCookieName,
 				},
 			},
 		},

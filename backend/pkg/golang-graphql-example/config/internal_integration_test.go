@@ -13,6 +13,7 @@ import (
 	"emperror.dev/errors"
 	"github.com/stretchr/testify/assert"
 
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
@@ -396,14 +397,14 @@ oidcAuthentication:
 			LeaseDuration:      "3s",
 			TableName:          "locks",
 		},
-		OIDCAuthentication: &OIDCAuthConfig{
+		OIDCAuthentication: &oidcconfigmodels.OIDCAuthConfig{
 			ClientID: "client-with-secret",
 			ClientSecret: &credentials.Config{
 				Path:  os.TempDir() + "/secret1",
 				Value: "VALUE1",
 			},
 			CookieName:    "oidc",
-			StateLifetime: DefaultOIDCStateLifetime,
+			StateLifetime: oidcconfigmodels.DefaultOIDCStateLifetime,
 			IssuerURL:     "http://localhost:8088/auth/realms/integration",
 			RedirectURL:   "http://localhost:8080/",
 			EmailVerified: true,
@@ -461,14 +462,14 @@ oidcAuthentication:
 			LeaseDuration:      "3s",
 			TableName:          "locks",
 		},
-		OIDCAuthentication: &OIDCAuthConfig{
+		OIDCAuthentication: &oidcconfigmodels.OIDCAuthConfig{
 			ClientID: "client-with-secret",
 			ClientSecret: &credentials.Config{
 				Path:  os.TempDir() + "/secret1",
 				Value: "SECRET1",
 			},
 			CookieName:    "oidc",
-			StateLifetime: DefaultOIDCStateLifetime,
+			StateLifetime: oidcconfigmodels.DefaultOIDCStateLifetime,
 			IssuerURL:     "http://localhost:8088/auth/realms/integration",
 			RedirectURL:   "http://localhost:8080/",
 			EmailVerified: true,

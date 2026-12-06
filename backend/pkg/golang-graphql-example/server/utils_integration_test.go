@@ -3,6 +3,7 @@
 package server
 
 import (
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
@@ -18,15 +19,15 @@ var integrationTestsCfg *config.Config = &config.Config{
 	Server:  &config.ServerConfig{},
 	Log:     &config.LogConfig{Level: "debug", Format: "human"},
 	Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
-	OIDCAuthentication: &config.OIDCAuthConfig{
+	OIDCAuthentication: &oidcconfigmodels.OIDCAuthConfig{
 		ClientID:          "client-without-secret",
-		StateLifetime:     config.DefaultOIDCStateLifetime,
+		StateLifetime:     oidcconfigmodels.DefaultOIDCStateLifetime,
 		IssuerURL:         "http://localhost:8088/auth/realms/integration",
 		RedirectURL:       "http://localhost:8080/",
 		LogoutRedirectURL: "http://localhost:8080/",
 		EmailVerified:     true,
-		Scopes:            config.DefaultOIDCScopes,
-		CookieName:        config.DefaultCookieName,
+		Scopes:            oidcconfigmodels.DefaultOIDCScopes,
+		CookieName:        oidcconfigmodels.DefaultCookieName,
 	},
 	LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 		TableName:          lockdistributorconfigmodels.DefaultLockDistributorTableName,

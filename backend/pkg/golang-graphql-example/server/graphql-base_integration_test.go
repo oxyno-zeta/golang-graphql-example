@@ -24,6 +24,7 @@ import (
 	"gorm.io/gorm/schema"
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication"
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business/todos/models"
@@ -96,7 +97,12 @@ func (suite *GraphQLTestSuite) SetupSuite() {
 	err = ld.InitializeAndReload()
 	suite.NoError(err)
 	// Create authentication service
-	authCl := authentication.NewService(cfgManagerMock)
+	authCl, err := authentication.NewService(
+		authentication.WithConfigProvider(func() *oidcconfigmodels.OIDCAuthConfig {
+			return cfgManagerMock.GetConfig().OIDCAuthentication
+		}),
+	)
+	suite.Require().NoError(err)
 	// Create authorization service
 	authoCl := authorization.NewService(cfgManagerMock)
 	// Create services

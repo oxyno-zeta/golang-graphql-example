@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication"
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
@@ -242,7 +243,16 @@ func setupBasicsServices(_ []string, sv *services) {
 	sv.authorizationSvc = authoSvc
 
 	// Create authentication service
-	authenticationSvc := authentication.NewService(cfgManager)
+	authenticationSvc, err := authentication.NewService(
+		authentication.WithConfigProvider(func() *oidcconfigmodels.OIDCAuthConfig {
+			return cfgManager.GetConfig().OIDCAuthentication
+		}),
+	)
+	if err != nil {
+		logger.Fatal(err)
+
+		return
+	}
 	// Save
 	sv.authenticationSvc = authenticationSvc
 }

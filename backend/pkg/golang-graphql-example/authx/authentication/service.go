@@ -21,10 +21,10 @@ import (
 	"github.com/samber/lo"
 	"golang.org/x/oauth2"
 
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/models"
 	cerrors "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/common/errors"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/common/utils"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
 
@@ -46,8 +46,8 @@ type providerEndpointsClaims struct {
 }
 
 type service struct {
-	verifier   *oidc.IDTokenVerifier
-	cfgManager config.Manager
+	verifier       *oidc.IDTokenVerifier
+	ConfigProvider func() *oidcconfigmodels.OIDCAuthConfig `validate:"required"`
 }
 
 // GetAuthenticatedUser will get authenticated user in context.
@@ -79,11 +79,13 @@ func SetAuthenticatedUserToGin(c *gin.Context, us *models.OIDCUser) {
 func (s *service) OIDCEndpoints(router gin.IRouter) error {
 	ctx := context.Background()
 
-	// Get configuration
-	cfg := s.cfgManager.GetConfig()
+	cfg := s.ConfigProvider()
+	if cfg == nil {
+		return errors.New("OIDC authentication configuration is missing")
+	}
 
 	// Create provider
-	provider, err := oidc.NewProvider(ctx, cfg.OIDCAuthentication.IssuerURL)
+	provider, err := oidc.NewProvider(ctx, cfg.IssuerURL)
 	// Check error
 	if err != nil {
 		return errors.WithStack(err)
@@ -107,13 +109,13 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 	pec.EndSessionEndpointURL = eseURL
 
 	oidcConfig := &oidc.Config{
-		ClientID: cfg.OIDCAuthentication.ClientID,
+		ClientID: cfg.ClientID,
 	}
 	// Create verifier
 	verifier := provider.Verifier(oidcConfig)
 
 	// Build redirect url
-	mainRedirectURLObject, err := url.Parse(cfg.OIDCAuthentication.RedirectURL)
+	mainRedirectURLObject, err := url.Parse(cfg.RedirectURL)
 	// Check if error exists
 	if err != nil {
 		return errors.WithStack(err)
@@ -124,24 +126,24 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 
 	// Create OIDC configuration
 	oauthConfig := oauth2.Config{
-		ClientID:    cfg.OIDCAuthentication.ClientID,
+		ClientID:    cfg.ClientID,
 		Endpoint:    provider.Endpoint(),
-		Scopes:      cfg.OIDCAuthentication.Scopes,
+		Scopes:      cfg.Scopes,
 		RedirectURL: mainRedirectURLStr,
 	}
-	if cfg.OIDCAuthentication.ClientSecret != nil {
-		oauthConfig.ClientSecret = cfg.OIDCAuthentication.ClientSecret.Value
+	if cfg.ClientSecret != nil {
+		oauthConfig.ClientSecret = cfg.ClientSecret.Value
 	}
 
 	// Use a host-only browser binding, shared by all replicas.
-	stateCookieName := "oidc_state_" + fmt.Sprintf("%x", sha256.Sum256([]byte(cfg.OIDCAuthentication.CookieName)))
-	if cfg.OIDCAuthentication.CookieSecure {
+	stateCookieName := "oidc_state_" + fmt.Sprintf("%x", sha256.Sum256([]byte(cfg.CookieName)))
+	if cfg.CookieSecure {
 		stateCookieName = "__Host-" + stateCookieName
 	}
 
-	stateLifetime := cfg.OIDCAuthentication.StateLifetime
+	stateLifetime := cfg.StateLifetime
 	if stateLifetime == 0 {
-		stateLifetime = config.DefaultOIDCStateLifetime
+		stateLifetime = oidcconfigmodels.DefaultOIDCStateLifetime
 	}
 
 	// Store provider verifier in map
@@ -157,7 +159,7 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 		http.SetCookie(c.Writer, &http.Cookie{ //nolint:gosec
 			Name: stateCookieName, Value: hex.EncodeToString(stateHash[:]), Path: "/",
 			Expires: expires, MaxAge: int(stateLifetime.Seconds()), HttpOnly: true,
-			Secure: cfg.OIDCAuthentication.CookieSecure, SameSite: http.SameSiteLaxMode,
+			Secure: cfg.CookieSecure, SameSite: http.SameSiteLaxMode,
 		})
 
 		c.Redirect(http.StatusFound, oauthConfig.AuthCodeURL(newState))
@@ -169,13 +171,13 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 		// Initialize redirect to
 		rdTo := "/"
 		// Check if logout url exists and logout redirect url exists
-		if pec.EndSessionEndpoint != "" && cfg.OIDCAuthentication.LogoutRedirectURL != "" {
+		if pec.EndSessionEndpoint != "" && cfg.LogoutRedirectURL != "" {
 			// Parse logout url
 			lgURL := *pec.EndSessionEndpointURL
 			// Get params
 			qs := lgURL.Query()
 			// Add param
-			qs.Add("redirect_uri", cfg.OIDCAuthentication.LogoutRedirectURL)
+			qs.Add("redirect_uri", cfg.LogoutRedirectURL)
 			// Save them
 			lgURL.RawQuery = qs.Encode()
 			// Encode
@@ -226,7 +228,7 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 			Expires:  time.Unix(1, 0),
 			MaxAge:   -1,
 			HttpOnly: true,
-			Secure:   cfg.OIDCAuthentication.CookieSecure,
+			Secure:   cfg.CookieSecure,
 			SameSite: http.SameSiteLaxMode,
 		})
 
@@ -317,10 +319,10 @@ func (s *service) OIDCEndpoints(router gin.IRouter) error {
 		// Build cookie
 		cookie := &http.Cookie{ //nolint:gosec
 			Expires:  idToken.Expiry,
-			Name:     cfg.OIDCAuthentication.CookieName,
+			Name:     cfg.CookieName,
 			Value:    rawIDToken,
 			HttpOnly: true,
-			Secure:   cfg.OIDCAuthentication.CookieSecure,
+			Secure:   cfg.CookieSecure,
 			Path:     "/",
 		}
 
@@ -344,10 +346,17 @@ func (s *service) Middleware(unauthorizedPathRegexList []*regexp.Regexp) gin.Han
 	return func(c *gin.Context) {
 		// Get logger
 		logger := log.GetLoggerFromGin(c)
-		// Get configuration
-		cfg := s.cfgManager.GetConfig()
+
+		cfg := s.ConfigProvider()
+		if cfg == nil {
+			err := cerrors.NewInternalServerError("OIDC authentication configuration is missing")
+			logger.Error(err)
+			utils.AnswerWithError(c, err)
+
+			return
+		}
 		// Get JWT Token from header or cookie
-		jwtContent, err := getJWTToken(logger, c.Request, cfg.OIDCAuthentication.CookieName)
+		jwtContent, err := getJWTToken(logger, c.Request, cfg.CookieName)
 		// Check if error exists
 		if err != nil {
 			logger.Error(err)
@@ -407,13 +416,13 @@ func (s *service) Middleware(unauthorizedPathRegexList []*regexp.Regexp) gin.Han
 	}
 }
 
-func flushAuthCookie(c *gin.Context, cfg *config.Config) {
+func flushAuthCookie(c *gin.Context, cfg *oidcconfigmodels.OIDCAuthConfig) {
 	http.SetCookie(c.Writer, &http.Cookie{ //nolint:gosec
 		Expires:  time.Unix(0, 0),
-		Name:     cfg.OIDCAuthentication.CookieName,
+		Name:     cfg.CookieName,
 		Value:    "",
 		HttpOnly: true,
-		Secure:   cfg.OIDCAuthentication.CookieSecure,
+		Secure:   cfg.CookieSecure,
 		Path:     "/",
 	})
 }

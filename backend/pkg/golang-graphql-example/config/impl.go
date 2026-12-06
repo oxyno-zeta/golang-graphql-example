@@ -3,6 +3,7 @@ package config
 import (
 	"github.com/spf13/viper"
 
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
@@ -25,15 +26,15 @@ func loadBusinessDefaultValues(out *Config) error {
 	// Load default oidc configurations
 	if out.OIDCAuthentication != nil {
 		if out.OIDCAuthentication.StateLifetime == 0 {
-			out.OIDCAuthentication.StateLifetime = DefaultOIDCStateLifetime
+			out.OIDCAuthentication.StateLifetime = oidcconfigmodels.DefaultOIDCStateLifetime
 		}
 		// Add default scopes
 		if out.OIDCAuthentication.Scopes == nil {
-			out.OIDCAuthentication.Scopes = DefaultOIDCScopes
+			out.OIDCAuthentication.Scopes = oidcconfigmodels.DefaultOIDCScopes
 		}
 		// Add default cookie name
 		if out.OIDCAuthentication.CookieName == "" {
-			out.OIDCAuthentication.CookieName = DefaultCookieName
+			out.OIDCAuthentication.CookieName = oidcconfigmodels.DefaultCookieName
 		}
 	}
 

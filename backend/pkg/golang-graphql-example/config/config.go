@@ -1,9 +1,7 @@
 package config
 
 import (
-	"time"
-
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	smtpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
@@ -23,15 +21,6 @@ const DefaultPort = 8080
 // DefaultInternalPort Default internal port.
 const DefaultInternalPort = 9090
 
-// DefaultOIDCScopes Default OIDC scopes.
-var DefaultOIDCScopes = []string{"openid", "email", "profile"}
-
-// Default cookie name.
-const DefaultCookieName = "oidc"
-
-// DefaultOIDCStateLifetime is the maximum duration of an OIDC login attempt.
-const DefaultOIDCStateLifetime = 10 * time.Minute
-
 // Default Database driver.
 const DefaultDatabaseDriver = "POSTGRES"
 
@@ -43,24 +32,10 @@ type Config struct {
 	InternalServer         *ServerConfig                                      `mapstructure:"internalServer"         json:"internalServer,omitempty"`
 	Database               *databaseconfigmodels.DatabaseConfig               `mapstructure:"database"               json:"database,omitempty"               validate:"required"`
 	LockDistributor        *lockdistributorconfigmodels.LockDistributorConfig `mapstructure:"lockDistributor"        json:"lockDistributor,omitempty"        validate:"required"`
-	OIDCAuthentication     *OIDCAuthConfig                                    `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
+	OIDCAuthentication     *oidcconfigmodels.OIDCAuthConfig                   `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
 	OPAServerAuthorization *OPAServerAuthorization                            `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
 	SMTP                   *smtpconfigmodels.SMTPConfig                       `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
 	AMQP                   *amqpconfigmodels.AMQPConfig                       `mapstructure:"amqp"                   json:"amqp,omitempty"                   validate:"omitempty"`
-}
-
-// OIDCAuthConfig OpenID Connect authentication configurations.
-type OIDCAuthConfig struct {
-	ClientSecret      *credentials.Config `mapstructure:"clientSecret"      validate:"omitempty"      json:"clientSecret,omitempty"`
-	ClientID          string              `mapstructure:"clientId"          validate:"required"       json:"clientId,omitempty"`
-	IssuerURL         string              `mapstructure:"issuerUrl"         validate:"required,url"   json:"issuerUrl,omitempty"`
-	RedirectURL       string              `mapstructure:"redirectUrl"       validate:"required,url"   json:"redirectUrl,omitempty"`
-	LogoutRedirectURL string              `mapstructure:"logoutRedirectUrl" validate:"omitempty,url"  json:"logoutRedirectUrl,omitempty"`
-	StateLifetime     time.Duration       `mapstructure:"stateLifetime"     validate:"gte=1000000000" json:"stateLifetime,omitempty"`
-	CookieName        string              `mapstructure:"cookieName"                                  json:"cookieName,omitempty"`
-	Scopes            []string            `mapstructure:"scopes"                                      json:"scopes,omitempty"`
-	EmailVerified     bool                `mapstructure:"emailVerified"                               json:"emailVerified,omitempty"`
-	CookieSecure      bool                `mapstructure:"cookieSecure"                                json:"cookieSecure,omitempty"`
 }
 
 // OPAServerAuthorization OPA Server authorization.

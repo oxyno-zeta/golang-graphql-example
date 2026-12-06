@@ -165,6 +165,8 @@ The lock distributor configuration model lives in `lockdistributor/sql/models/co
 
 The SMTP configuration model lives in `email/models/config`. The email constructor requires a config provider and a logger. `InitializeAndReload` reads the current SMTP settings each time. A nil SMTP configuration disables delivery.
 
+The OIDC authentication configuration model lives in `authx/authentication/models/config`. The authentication constructor requires a config provider. Endpoint registration reads the provider settings, and authentication middleware reads the current settings on each request.
+
 | Package                 | Responsibility                                           |
 | ----------------------- | -------------------------------------------------------- |
 | `config/`               | YAML config with live reload via Viper                   |

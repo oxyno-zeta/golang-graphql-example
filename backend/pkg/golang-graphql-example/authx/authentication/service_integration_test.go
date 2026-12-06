@@ -17,18 +17,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
+	"github.com/stretchr/testify/require"
 
+	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/models"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
-	cmocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/mocks"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 )
 
 func Test_authentication(t *testing.T) {
 	fakeMatchingReg := regexp.MustCompile(".*fake")
-	validAuthCfg := &config.OIDCAuthConfig{
+	validAuthCfg := &oidcconfigmodels.OIDCAuthConfig{
 		ClientID:      "client-with-secret",
 		ClientSecret:  &credentials.Config{Value: "565f78f2-a706-41cd-a1a0-431d7df29443"},
 		CookieName:    "oidc",
@@ -42,7 +41,7 @@ func Test_authentication(t *testing.T) {
 	tests := []struct {
 		name                       string
 		inputUnauthorizedRegexList []*regexp.Regexp
-		inputCfg                   *config.Config
+		inputCfg                   *oidcconfigmodels.OIDCAuthConfig
 		inputRequestURL            string
 		inputForgeOIDCHeader       bool
 		inputForgeOIDCUsername     string
@@ -57,19 +56,15 @@ func Test_authentication(t *testing.T) {
 	}{
 		{
 			name: "wrong issuer url",
-			inputCfg: &config.Config{
-				OIDCAuthentication: &config.OIDCAuthConfig{
-					ClientID:  "fake",
-					IssuerURL: "http://fake.com/",
-				},
+			inputCfg: &oidcconfigmodels.OIDCAuthConfig{
+				ClientID:  "fake",
+				IssuerURL: "http://fake.com/",
 			},
 			wantErr: true,
 		},
 		{
-			name: "should redirect to login path",
-			inputCfg: &config.Config{
-				OIDCAuthentication: validAuthCfg,
-			},
+			name:               "should redirect to login path",
+			inputCfg:           validAuthCfg,
 			inputRequestURL:    "/fake",
 			wantErr:            false,
 			expectedStatusCode: 307,
@@ -78,10 +73,8 @@ func Test_authentication(t *testing.T) {
 			},
 		},
 		{
-			name: "should redirect to oidc login page",
-			inputCfg: &config.Config{
-				OIDCAuthentication: validAuthCfg,
-			},
+			name:               "should redirect to oidc login page",
+			inputCfg:           validAuthCfg,
 			inputRequestURL:    "/auth/oidc?rd=http%3A%2F%2Fexample.com%2Ffake",
 			wantErr:            false,
 			expectedStatusCode: 302,
@@ -90,10 +83,8 @@ func Test_authentication(t *testing.T) {
 			},
 		},
 		{
-			name: "invalid token should redirect to login path",
-			inputCfg: &config.Config{
-				OIDCAuthentication: validAuthCfg,
-			},
+			name:                     "invalid token should redirect to login path",
+			inputCfg:                 validAuthCfg,
 			inputAuthorizationHeader: "Bearer FAKE",
 			inputRequestURL:          "/fake",
 			wantErr:                  false,
@@ -103,10 +94,8 @@ func Test_authentication(t *testing.T) {
 			},
 		},
 		{
-			name: "invalid token should respond unauthorized",
-			inputCfg: &config.Config{
-				OIDCAuthentication: validAuthCfg,
-			},
+			name:                       "invalid token should respond unauthorized",
+			inputCfg:                   validAuthCfg,
 			inputUnauthorizedRegexList: []*regexp.Regexp{fakeMatchingReg},
 			inputAuthorizationHeader:   "Bearer FAKE",
 			inputRequestURL:            "/fake",
@@ -119,10 +108,8 @@ func Test_authentication(t *testing.T) {
 			expectedBody: "{\"error\":\"unauthorized\",\"extensions\":{\"code\":\"UNAUTHORIZED\"}}",
 		},
 		{
-			name: "invalid token should redirect to login path",
-			inputCfg: &config.Config{
-				OIDCAuthentication: validAuthCfg,
-			},
+			name:                     "invalid token should redirect to login path",
+			inputCfg:                 validAuthCfg,
 			inputAuthorizationHeader: "Bearer FAKE",
 			inputRequestURL:          "/fake",
 			wantErr:                  false,
@@ -132,10 +119,8 @@ func Test_authentication(t *testing.T) {
 			},
 		},
 		{
-			name: "valid token should be ok",
-			inputCfg: &config.Config{
-				OIDCAuthentication: validAuthCfg,
-			},
+			name:                   "valid token should be ok",
+			inputCfg:               validAuthCfg,
 			inputForgeOIDCHeader:   true,
 			inputForgeOIDCUsername: "user",
 			inputForgeOIDCPassword: "password",
@@ -151,14 +136,8 @@ func Test_authentication(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Create mock controller
-			ctrl := gomock.NewController(t)
-			cfgManager := cmocks.NewMockManager(ctrl)
-			cfgManager.EXPECT().GetConfig().AnyTimes().Return(tt.inputCfg)
-			// Create service
-			s := &service{
-				cfgManager: cfgManager,
-			}
+			s, err := NewService(WithConfigProvider(func() *oidcconfigmodels.OIDCAuthConfig { return tt.inputCfg }))
+			require.NoError(t, err)
 			// Create fake engine
 			router := gin.New()
 
@@ -170,7 +149,7 @@ func Test_authentication(t *testing.T) {
 			))
 
 			// Add oidc login endpoints
-			err := s.OIDCEndpoints(router)
+			err = s.OIDCEndpoints(router)
 
 			if tt.wantErr {
 				assert.Error(t, err)
