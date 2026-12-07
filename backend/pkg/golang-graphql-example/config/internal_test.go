@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
+	opaconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
@@ -48,12 +49,12 @@ func Test_loadBusinessDefaultValues(t *testing.T) {
 			name: "opa",
 			args: args{
 				out: &Config{
-					OPAServerAuthorization: &OPAServerAuthorization{},
+					OPAServerAuthorization: &opaconfigmodels.OPAServerAuthorization{},
 				},
 			},
 			expectedCfg: &Config{
 				Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
-				OPAServerAuthorization: &OPAServerAuthorization{
+				OPAServerAuthorization: &opaconfigmodels.OPAServerAuthorization{
 					Tags: map[string]string{},
 				},
 			},

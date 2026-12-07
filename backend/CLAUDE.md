@@ -167,6 +167,8 @@ The SMTP configuration model lives in `email/models/config`. The email construct
 
 The OIDC authentication configuration model lives in `authx/authentication/models/config`. The authentication constructor requires a config provider. Endpoint registration reads the provider settings, and authentication middleware reads the current settings on each request.
 
+The OPA authorization configuration model lives in `authx/authorization/models/config`. The authorization constructor requires a config provider, which supplies the current OPA settings for each check. An absent configuration skips optional business checks, while the HTTP authorization middleware requires OPA configuration.
+
 | Package                 | Responsibility                                           |
 | ----------------------- | -------------------------------------------------------- |
 | `config/`               | YAML config with live reload via Viper                   |

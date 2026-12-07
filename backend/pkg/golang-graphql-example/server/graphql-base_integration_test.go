@@ -26,6 +26,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication"
 	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization"
+	opaconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business/todos/models"
 	cmocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/mocks"
@@ -104,7 +105,12 @@ func (suite *GraphQLTestSuite) SetupSuite() {
 	)
 	suite.Require().NoError(err)
 	// Create authorization service
-	authoCl := authorization.NewService(cfgManagerMock)
+	authoCl, err := authorization.NewService(
+		authorization.WithConfigProvider(func() *opaconfigmodels.OPAServerAuthorization {
+			return cfgManagerMock.GetConfig().OPAServerAuthorization
+		}),
+	)
+	suite.Require().NoError(err)
 	// Create services
 	bSvc := business.NewServices(logger, db, authoCl)
 	// Migrate

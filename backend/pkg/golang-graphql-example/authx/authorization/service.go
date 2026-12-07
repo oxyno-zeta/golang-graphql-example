@@ -9,15 +9,15 @@ import (
 	goerrors "emperror.dev/errors"
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication"
+	opaconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/models"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/common/errors"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
 )
 
 type service struct {
-	cfgManager config.Manager
+	ConfigProvider func() *opaconfigmodels.OPAServerAuthorization `validate:"required"`
 }
 
 type generalInputOPA struct {
@@ -43,7 +43,7 @@ func (s *service) IsAuthorized(ctx context.Context, action, resource string) (bo
 	// Get logger
 	logger := log.GetLoggerFromContext(ctx)
 	// Get configuration to check that authorization can be calculated
-	cfg := s.cfgManager.GetConfig().OPAServerAuthorization
+	cfg := s.ConfigProvider()
 	// Check if configuration is empty
 	if cfg == nil {
 		// Configuration doesn't exists, authorization is given
@@ -100,7 +100,7 @@ func (s *service) IsAuthorized(ctx context.Context, action, resource string) (bo
 
 func (*service) requestOPAServer(
 	ctx context.Context,
-	opaCfg *config.OPAServerAuthorization,
+	opaCfg *opaconfigmodels.OPAServerAuthorization,
 	body []byte,
 ) (authn bool, err error) {
 	// Get trace from context

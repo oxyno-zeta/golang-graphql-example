@@ -71,8 +71,10 @@ func (s *service) Middleware() gin.HandlerFunc {
 }
 
 func (s *service) isRequestAuthorized(req *http.Request, oidcUser *models.OIDCUser) (bool, error) {
-	// Get configuration
-	opaServerCfg := s.cfgManager.GetConfig().OPAServerAuthorization
+	opaServerCfg := s.ConfigProvider()
+	if opaServerCfg == nil {
+		return false, errors.NewInternalServerError("OPA authorization configuration is missing")
+	}
 
 	// Transform headers into map
 	headers := make(map[string]string)

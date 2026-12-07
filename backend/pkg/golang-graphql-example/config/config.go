@@ -2,6 +2,7 @@ package config
 
 import (
 	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
+	opaconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization/models/config"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	smtpconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/email/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
@@ -33,15 +34,9 @@ type Config struct {
 	Database               *databaseconfigmodels.DatabaseConfig               `mapstructure:"database"               json:"database,omitempty"               validate:"required"`
 	LockDistributor        *lockdistributorconfigmodels.LockDistributorConfig `mapstructure:"lockDistributor"        json:"lockDistributor,omitempty"        validate:"required"`
 	OIDCAuthentication     *oidcconfigmodels.OIDCAuthConfig                   `mapstructure:"oidcAuthentication"     json:"oidcAuthentication,omitempty"`
-	OPAServerAuthorization *OPAServerAuthorization                            `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
+	OPAServerAuthorization *opaconfigmodels.OPAServerAuthorization            `mapstructure:"opaServerAuthorization" json:"opaServerAuthorization,omitempty"`
 	SMTP                   *smtpconfigmodels.SMTPConfig                       `mapstructure:"smtp"                   json:"smtp,omitempty"                   validate:"omitempty"`
 	AMQP                   *amqpconfigmodels.AMQPConfig                       `mapstructure:"amqp"                   json:"amqp,omitempty"                   validate:"omitempty"`
-}
-
-// OPAServerAuthorization OPA Server authorization.
-type OPAServerAuthorization struct {
-	Tags map[string]string `mapstructure:"tags" json:"tags,omitempty"`
-	URL  string            `mapstructure:"url"  json:"url,omitempty"  validate:"required,url"`
 }
 
 // LogConfig Log configuration.

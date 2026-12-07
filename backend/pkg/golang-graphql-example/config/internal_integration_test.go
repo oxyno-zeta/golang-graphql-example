@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
+	opaconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
@@ -722,7 +723,7 @@ opaServerAuthorization:
 			LeaseDuration:      "3s",
 			TableName:          "locks",
 		},
-		OPAServerAuthorization: &OPAServerAuthorization{
+		OPAServerAuthorization: &opaconfigmodels.OPAServerAuthorization{
 			URL: "http://fake.com",
 			Tags: map[string]string{
 				"t1": "v1",
@@ -783,7 +784,7 @@ opaServerAuthorization:
 			LeaseDuration:      "3s",
 			TableName:          "locks",
 		},
-		OPAServerAuthorization: &OPAServerAuthorization{
+		OPAServerAuthorization: &opaconfigmodels.OPAServerAuthorization{
 			URL: "http://fake.com",
 			Tags: map[string]string{
 				"t1": "v1",
@@ -989,7 +990,7 @@ opaServerAuthorization:
 			LeaseDuration:      "3s",
 			TableName:          "locks",
 		},
-		OPAServerAuthorization: &OPAServerAuthorization{
+		OPAServerAuthorization: &opaconfigmodels.OPAServerAuthorization{
 			URL: "http://fake.com",
 			Tags: map[string]string{
 				"t1": "v1",
@@ -1050,7 +1051,7 @@ opaServerAuthorization:
 			LeaseDuration:      "3s",
 			TableName:          "locks",
 		},
-		OPAServerAuthorization: &OPAServerAuthorization{
+		OPAServerAuthorization: &opaconfigmodels.OPAServerAuthorization{
 			URL: "http://fake.com",
 			Tags: map[string]string{
 				"t1": "v1",

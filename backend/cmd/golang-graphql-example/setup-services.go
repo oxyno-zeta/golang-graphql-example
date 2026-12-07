@@ -8,6 +8,7 @@ import (
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication"
 	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization"
+	opaconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database"
@@ -237,8 +238,17 @@ func setupBasicsServices(_ []string, sv *services) {
 	// Save
 	sv.amqpSvc = amqpSvc
 
-	// Create authentication service
-	authoSvc := authorization.NewService(cfgManager)
+	// Create authorization service
+	authoSvc, err := authorization.NewService(
+		authorization.WithConfigProvider(func() *opaconfigmodels.OPAServerAuthorization {
+			return cfgManager.GetConfig().OPAServerAuthorization
+		}),
+	)
+	if err != nil {
+		logger.Fatal(err)
+
+		return
+	}
 	// Save
 	sv.authorizationSvc = authoSvc
 
