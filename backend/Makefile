@@ -59,25 +59,25 @@ HAS_AIR:=$(shell command -v air;)
 # ? Note: Go install versions are inline because renovate can manage them like that.
 
 # renovate: datasource=github-tags depName=golangci/golangci-lint
-GOLANGCI_LINT_VERSION := "v2.15.0"
+GOLANGCI_LINT_VERSION := "v2.16.0"
 # renovate: datasource=docker depName=dpage/pgadmin4
-PGADMIN_VERSION := "9.19.0"
+PGADMIN_VERSION := "9.20.0"
 # renovate: datasource=docker depName=maildev/maildev
 MAILDEV_VERSION := "3.0.0"
 # renovate: datasource=docker depName=prom/prometheus
-PROMETHEUS_VERSION := "v3.15.1"
+PROMETHEUS_VERSION := "v3.17.0"
 # renovate: datasource=docker depName=grafana/grafana
-GRAFANA_VERSION := "13.3.0"
+GRAFANA_VERSION := "13.4.0"
 # renovate: datasource=docker depName=grafana/tempo
-TEMPO_VERSION := "3.1.1"
+TEMPO_VERSION := "3.1.2"
 # renovate: datasource=docker depName=postgres
 POSTGRESQL_VERSION := "18.6"
 # renovate: datasource=docker depName=openpolicyagent/opa
-OPA_VERSION := "1.22.0"
+OPA_VERSION := "1.23.2"
 # renovate: datasource=docker depName=quay.io/keycloak/keycloak
-KEYCLOAK_VERSION := "26.8.1"
+KEYCLOAK_VERSION := "26.8.2"
 # renovate: datasource=docker depName=rabbitmq
-RABBITMQ_VERSION := "4.4.0"
+RABBITMQ_VERSION := "4.4.1"
 
 DEFAULT_CONTAINER_RUNTIME ?= podman
 
@@ -301,7 +301,7 @@ ifndef HAS_MOCKGEN
 endif
 ifndef HAS_FIELDALIGNMENT
 	@echo "=> Installing fieldalignment tool"
-	$(GO) install golang.org/x/tools/go/analysis/passes/fieldalignment/cmd/fieldalignment@v0.52.0
+	$(GO) install golang.org/x/tools/go/analysis/passes/fieldalignment/cmd/fieldalignment@v0.54.0
 endif
 
 .PHONY: setup/dep/test/install
@@ -327,7 +327,7 @@ setup/dep/build/install: setup/dep/install
 setup/dep/air/install: setup/dep/install
 ifndef HAS_AIR
 	@echo "=> Installing air tool"
-	$(GO) install github.com/air-verse/air@v1.67.4
+	$(GO) install github.com/air-verse/air@v1.67.5
 endif
 
 .PHONY: setup/dep/install
