@@ -7,10 +7,10 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 )
 
-func manageCORS(router gin.IRoutes, cfg *config.ServerConfig) error {
+func manageCORS(router gin.IRoutes, cfg *serverconfigmodels.ServerConfig) error {
 	// Generate configuration
 	ccfg, err := generateCORSConfiguration(cfg.CORS)
 	// Check error
@@ -26,7 +26,7 @@ func manageCORS(router gin.IRoutes, cfg *config.ServerConfig) error {
 	return nil
 }
 
-func generateCORSConfiguration(cfg *config.ServerCorsConfig) (*cors.Config, error) {
+func generateCORSConfiguration(cfg *serverconfigmodels.ServerCorsConfig) (*cors.Config, error) {
 	// Check if cors configuration exists
 	if cfg == nil {
 		return nil, nil //nolint: nilnil // not needed here

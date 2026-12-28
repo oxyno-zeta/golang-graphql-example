@@ -19,6 +19,7 @@ import (
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
@@ -82,8 +83,8 @@ database:
 					Driver:        "POSTGRES",
 					ConnectionURL: &credentials.Config{Value: "host=localhost port=5432 user=postgres dbname=postgres password=postgres sslmode=disable"},
 				},
-				Server:         &ServerConfig{Port: 8080},
-				InternalServer: &ServerConfig{Port: 9090},
+				Server:         &serverconfigmodels.ServerConfig{Port: 8080},
+				InternalServer: &serverconfigmodels.ServerConfig{Port: 9090},
 				LockDistributor: &lockdistributorconfigmodels.LockDistributorConfig{
 					HeartbeatFrequency: "1s",
 					LeaseDuration:      "3s",
@@ -218,10 +219,10 @@ tracing:
 			Level:  "error",
 			Format: "json",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -272,10 +273,10 @@ log:
 			Level:  "debug",
 			Format: "text",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -378,10 +379,10 @@ oidcAuthentication:
 			Level:  "error",
 			Format: "text",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -443,10 +444,10 @@ oidcAuthentication:
 			Level:  "error",
 			Format: "text",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -552,10 +553,10 @@ tracing:
 			Level:  "error",
 			Format: "text",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -597,10 +598,10 @@ configuration with error
 			Level:  "error",
 			Format: "text",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -703,10 +704,10 @@ opaServerAuthorization:
 			Level:  "error",
 			Format: "json",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -764,10 +765,10 @@ opaServerAuthorization:
 			Level:  "error",
 			Format: "json",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -866,10 +867,10 @@ database:
 			Level:  "debug",
 			Format: "humanfriendly",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{Enabled: false, Type: tracingconfigmodels.TracingOtelHTTPType},
@@ -970,10 +971,10 @@ opaServerAuthorization:
 			Level:  "error",
 			Format: "json",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{
@@ -1031,10 +1032,10 @@ opaServerAuthorization:
 			Level:  "error",
 			Format: "json",
 		},
-		Server: &ServerConfig{
+		Server: &serverconfigmodels.ServerConfig{
 			Port: 8080,
 		},
-		InternalServer: &ServerConfig{
+		InternalServer: &serverconfigmodels.ServerConfig{
 			Port: 9090,
 		},
 		Tracing: &tracingconfigmodels.TracingConfig{

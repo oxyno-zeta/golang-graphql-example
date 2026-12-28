@@ -9,6 +9,7 @@ import (
 	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
 )
 
@@ -16,7 +17,7 @@ import (
 var metricsCtx = metrics.NewService()
 
 var integrationTestsCfg *config.Config = &config.Config{
-	Server:  &config.ServerConfig{},
+	Server:  &serverconfigmodels.ServerConfig{},
 	Log:     &config.LogConfig{Level: "debug", Format: "human"},
 	Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
 	OIDCAuthentication: &oidcconfigmodels.OIDCAuthConfig{

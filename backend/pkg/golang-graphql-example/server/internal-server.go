@@ -13,10 +13,8 @@ import (
 	helmet "github.com/danielkov/gin-helmet/ginhelmet"
 
 	correlationid "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/common/correlation-id"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
 )
 
@@ -25,12 +23,9 @@ const (
 )
 
 type InternalServer struct {
-	logger           log.Logger
-	cfgManager       config.Manager
-	metricsSvc       metrics.Service
-	signalHandlerSvc signalhandler.Service
-	server           *http.Server
-	checkers         []*CheckerInput
+	*serverOptions
+	server   *http.Server
+	checkers []*CheckerInput
 }
 
 type CheckerInput struct {
@@ -43,22 +38,7 @@ type CheckerInput struct {
 
 // Configuration endpoint response object.
 type configResponse struct {
-	Config *config.Config `json:"config"`
-}
-
-func NewInternalServer(
-	logger log.Logger,
-	cfgManager config.Manager,
-	metricsSvc metrics.Service,
-	signalHandlerSvc signalhandler.Service,
-) *InternalServer {
-	return &InternalServer{
-		logger:           logger,
-		cfgManager:       cfgManager,
-		metricsSvc:       metricsSvc,
-		signalHandlerSvc: signalHandlerSvc,
-		checkers:         make([]*CheckerInput, 0),
-	}
+	Config any `json:"config"`
 }
 
 // AddChecker allow to add a health checker.
@@ -67,10 +47,7 @@ func (svr *InternalServer) AddChecker(chI *CheckerInput) {
 	svr.checkers = append(svr.checkers, chI)
 }
 
-func (svr *InternalServer) generateInternalRouter() (http.Handler, error) {
-	// Get configuration
-	cfg := svr.cfgManager.GetConfig()
-
+func (svr *InternalServer) generateInternalRouter(cfg *serverconfigmodels.ServerConfig) (http.Handler, error) {
 	// Set release mod
 	gin.SetMode(gin.ReleaseMode)
 	// Create router
@@ -78,11 +55,11 @@ func (svr *InternalServer) generateInternalRouter() (http.Handler, error) {
 	// Add middlewares
 	router.Use(gin.Recovery())
 	router.Use(helmet.Default())
-	router.Use(correlationid.HTTPMiddleware(svr.logger))
-	router.Use(log.Middleware(svr.logger, correlationid.GetFromGin, tracing.GetTraceIDFromContext))
-	router.Use(svr.metricsSvc.Instrument("internal", true))
+	router.Use(correlationid.HTTPMiddleware(svr.Logger))
+	router.Use(log.Middleware(svr.Logger, correlationid.GetFromGin, tracing.GetTraceIDFromContext))
+	router.Use(svr.MetricsService.Instrument("internal", true))
 	// Add cors if configured
-	err := manageCORS(router, cfg.InternalServer)
+	err := manageCORS(router, cfg)
 	// Check error
 	if err != nil {
 		return nil, err
@@ -93,7 +70,7 @@ func (svr *InternalServer) generateInternalRouter() (http.Handler, error) {
 
 	for _, it := range svr.checkers {
 		// Create logger
-		logger := svr.logger.WithField("health-check-target", it.Name)
+		logger := svr.Logger.WithField("health-check-target", it.Name)
 
 		// Initialize check options
 		options := make([]gosundheit.CheckOption, 0)
@@ -129,11 +106,11 @@ func (svr *InternalServer) generateInternalRouter() (http.Handler, error) {
 	}
 
 	// Add metrics path
-	router.GET("/metrics", gin.WrapH(svr.metricsSvc.PrometheusHTTPHandler()))
+	router.GET("/metrics", gin.WrapH(svr.MetricsService.PrometheusHTTPHandler()))
 	router.GET("/health", gin.WrapH(healthhttp.HandleHealthJSON(h2)))
 	router.GET("/ready", func(c *gin.Context) {
 		// Check if system is in shutdown
-		if svr.signalHandlerSvc.IsStoppingSystem() {
+		if svr.SignalHandlerService.IsStoppingSystem() {
 			// Response with service unavailable flag
 			c.JSON(http.StatusServiceUnavailable, gin.H{"reason": "system stopping"})
 
@@ -144,11 +121,7 @@ func (svr *InternalServer) generateInternalRouter() (http.Handler, error) {
 		gin.WrapH(healthhttp.HandleHealthJSON(h2))(c)
 	})
 	router.GET("/config", func(c *gin.Context) {
-		// Get configuration
-		cfg := svr.cfgManager.GetConfig()
-
-		// Create answer
-		ans := &configResponse{Config: cfg}
+		ans := &configResponse{Config: svr.ConfigSnapshotProvider()}
 
 		// Answer
 		c.JSON(http.StatusOK, ans)
@@ -158,7 +131,7 @@ func (svr *InternalServer) generateInternalRouter() (http.Handler, error) {
 }
 
 func (svr *InternalServer) Listen() error {
-	svr.logger.Infof("Internal server listening on %s", svr.server.Addr)
+	svr.Logger.Infof("Internal server listening on %s", svr.server.Addr)
 	err := svr.server.ListenAndServe()
 	// Check error
 	if err != nil {
@@ -170,16 +143,19 @@ func (svr *InternalServer) Listen() error {
 }
 
 func (svr *InternalServer) GenerateServer() error {
-	// Get configuration
-	cfg := svr.cfgManager.GetConfig()
+	cfg := svr.ConfigProvider()
+	if cfg == nil {
+		return errors.New("internal server configuration is missing")
+	}
+
 	// Generate internal router
-	r, err := svr.generateInternalRouter()
+	r, err := svr.generateInternalRouter(cfg)
 	// Check error
 	if err != nil {
 		return err
 	}
 	// Create server
-	addr := cfg.InternalServer.ListenAddr + ":" + strconv.Itoa(cfg.InternalServer.Port)
+	addr := cfg.ListenAddr + ":" + strconv.Itoa(cfg.Port)
 	server := &http.Server{
 		Addr:    addr,
 		Handler: r,

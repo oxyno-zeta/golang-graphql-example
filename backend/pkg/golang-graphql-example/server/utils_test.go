@@ -9,13 +9,13 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 )
 
 func Test_generateCORSConfiguration(t *testing.T) {
 	starBool := func(v bool) *bool { return &v }
 	type args struct {
-		cfg *config.ServerCorsConfig
+		cfg *serverconfigmodels.ServerCorsConfig
 	}
 	tests := []struct {
 		name    string
@@ -30,14 +30,14 @@ func Test_generateCORSConfiguration(t *testing.T) {
 		{
 			name: "Empty configuration",
 			args: args{
-				cfg: &config.ServerCorsConfig{},
+				cfg: &serverconfigmodels.ServerCorsConfig{},
 			},
 			wantErr: true,
 		},
 		{
 			name: "Use default configuration only",
 			args: args{
-				cfg: &config.ServerCorsConfig{
+				cfg: &serverconfigmodels.ServerCorsConfig{
 					UseDefaultConfiguration: true,
 				},
 			},
@@ -46,7 +46,7 @@ func Test_generateCORSConfiguration(t *testing.T) {
 		{
 			name: "Parse duration error",
 			args: args{
-				cfg: &config.ServerCorsConfig{
+				cfg: &serverconfigmodels.ServerCorsConfig{
 					MaxAgeDuration: "fake",
 				},
 			},
@@ -55,7 +55,7 @@ func Test_generateCORSConfiguration(t *testing.T) {
 		{
 			name: "default configuration and allow all origins only",
 			args: args{
-				cfg: &config.ServerCorsConfig{
+				cfg: &serverconfigmodels.ServerCorsConfig{
 					UseDefaultConfiguration: true,
 					AllowAllOrigins:         starBool(true),
 				},
@@ -82,7 +82,7 @@ func Test_generateCORSConfiguration(t *testing.T) {
 		{
 			name: "all settings with wildcard",
 			args: args{
-				cfg: &config.ServerCorsConfig{
+				cfg: &serverconfigmodels.ServerCorsConfig{
 					UseDefaultConfiguration: true,
 					AllowBrowserExtensions:  starBool(true),
 					AllowCredentials:        starBool(true),
@@ -112,7 +112,7 @@ func Test_generateCORSConfiguration(t *testing.T) {
 		{
 			name: "all settings without wildcard",
 			args: args{
-				cfg: &config.ServerCorsConfig{
+				cfg: &serverconfigmodels.ServerCorsConfig{
 					UseDefaultConfiguration: true,
 					AllowBrowserExtensions:  starBool(true),
 					AllowCredentials:        starBool(true),

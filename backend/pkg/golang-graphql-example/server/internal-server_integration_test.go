@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/goleak"
 	"go.uber.org/mock/gomock"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
-	cmocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/mocks"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 	smocks "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler/mocks"
 )
 
@@ -46,24 +46,16 @@ func TestInternalServer_generateInternalRouter(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Create go mock controller
 			ctrl := gomock.NewController(t)
-			cfgManagerMock := cmocks.NewMockManager(ctrl)
-
-			cfgManagerMock.EXPECT().GetConfig().Return(&config.Config{
-				InternalServer: &config.ServerConfig{},
-			})
-
-			svr := &InternalServer{
-				logger:     log.NewLogger(),
-				cfgManager: cfgManagerMock,
-				metricsSvc: metricsCtx,
-			}
-			got, err := svr.generateInternalRouter()
-			if err != nil {
-				t.Error(err)
-				return
-			}
+			svr, err := NewInternalServer(
+				WithConfigProvider(func() *serverconfigmodels.ServerConfig { return &serverconfigmodels.ServerConfig{} }),
+				WithConfigSnapshotProvider(func() any { return nil }),
+				WithLogger(log.NewLogger()),
+				WithMetricsService(metricsCtx),
+				WithSignalHandlerService(smocks.NewMockService(ctrl)),
+			)
+			require.NoError(t, err)
+			require.NoError(t, svr.GenerateServer())
 
 			w := httptest.NewRecorder()
 			req, err := http.NewRequest(
@@ -75,7 +67,7 @@ func TestInternalServer_generateInternalRouter(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			got.ServeHTTP(w, req)
+			svr.server.Handler.ServeHTTP(w, req)
 			if tt.expectedCode != w.Code {
 				t.Errorf("Integration test on generateInternalRouter() status code = %v, expected status code %v", w.Code, tt.expectedCode)
 				return
@@ -112,21 +104,19 @@ func TestInternal_Server_Listen(t *testing.T) {
 
 	// Create go mock controller
 	ctrl := gomock.NewController(t)
-	cfgManagerMock := cmocks.NewMockManager(ctrl)
 	signalHandlerMock := smocks.NewMockService(ctrl)
 
-	// Load configuration in manager
-	cfgManagerMock.EXPECT().GetConfig().AnyTimes().Return(&config.Config{
-		InternalServer: &config.ServerConfig{
-			ListenAddr: "",
-			Port:       8080,
-		},
-	})
-
-	svr := NewInternalServer(log.NewLogger(), cfgManagerMock, metricsCtx, signalHandlerMock)
-	// Generate server
-	err := svr.GenerateServer()
-	assert.NoError(t, err)
+	svr, err := NewInternalServer(
+		WithConfigProvider(func() *serverconfigmodels.ServerConfig {
+			return &serverconfigmodels.ServerConfig{Port: 8080}
+		}),
+		WithConfigSnapshotProvider(func() any { return nil }),
+		WithLogger(log.NewLogger()),
+		WithMetricsService(metricsCtx),
+		WithSignalHandlerService(signalHandlerMock),
+	)
+	require.NoError(t, err)
+	require.NoError(t, svr.GenerateServer())
 
 	var wg sync.WaitGroup
 	// Add a wait

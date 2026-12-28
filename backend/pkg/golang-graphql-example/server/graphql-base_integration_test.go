@@ -35,6 +35,7 @@ import (
 	lockdistributor "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
@@ -116,14 +117,19 @@ func (suite *GraphQLTestSuite) SetupSuite() {
 	// Migrate
 	err = bSvc.MigrateDB(context.TODO())
 	suite.NoError(err)
-	// Create server
-	s := NewServer(logger, cfgManagerMock, metricsCtx, tracingSvc, bSvc, authCl, authoCl, signalHandlerSvc)
-	// Create handler
-	got, err := s.generateRouter()
-	suite.NoError(err)
+	s, err := NewServer(
+		WithConfigProvider(func() *serverconfigmodels.ServerConfig { return cfgManagerMock.GetConfig().Server }),
+		WithLogger(logger),
+		WithMetricsService(metricsCtx),
+		WithTracingService(tracingSvc),
+		WithBusinessServices(bSvc),
+		WithAuthentication(authCl, func() bool { return cfgManagerMock.GetConfig().OIDCAuthentication != nil }),
+		WithSignalHandlerService(signalHandlerSvc),
+	)
+	suite.Require().NoError(err)
+	suite.Require().NoError(s.GenerateServer())
 
-	// Create server
-	svr := httptest.NewUnstartedServer(got)
+	svr := httptest.NewUnstartedServer(s.server.Handler)
 
 	// Start server
 	svr.Start()

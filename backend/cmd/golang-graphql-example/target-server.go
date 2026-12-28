@@ -1,7 +1,9 @@
 package main
 
 import (
+	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 )
 
 var serverTarget = &targetDefinition{
@@ -11,23 +13,29 @@ var serverTarget = &targetDefinition{
 }
 
 func serverTargetRun(_ []string, sv *services) {
-	// Create servers
-	svr := server.NewServer(
-		sv.logger,
-		sv.cfgManager,
-		sv.metricsSvc,
-		sv.tracingSvc,
-		sv.busServices,
-		sv.authenticationSvc,
-		sv.authorizationSvc,
-		sv.signalHandlerSvc,
+	svr, err := server.NewServer(
+		server.WithConfigProvider(func() *serverconfigmodels.ServerConfig { return sv.cfgManager.GetConfig().Server }),
+		server.WithLogger(sv.logger),
+		server.WithMetricsService(sv.metricsSvc),
+		server.WithTracingService(sv.tracingSvc),
+		server.WithBusinessServices(sv.busServices),
+		server.WithAuthentication(sv.authenticationSvc, func() bool { return sv.cfgManager.GetConfig().OIDCAuthentication != nil }),
+		server.WithSignalHandlerService(sv.signalHandlerSvc),
 	)
-
-	// Generate server
-	err := svr.GenerateServer()
 	if err != nil {
 		sv.logger.Fatal(err)
+
+		return
 	}
+
+	if err = svr.GenerateServer(); err != nil {
+		sv.logger.Fatal(err)
+
+		return
+	}
+
+	sv.cfgManager.AddOnChangeHook(&config.HookDefinition{Hook: svr.Reload})
+
 	// Generate internal server
 	intSvr, err := GenerateInternalServer(sv)
 	if err != nil {

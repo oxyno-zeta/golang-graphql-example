@@ -25,21 +25,16 @@ import (
 	gqlplayground "github.com/99designs/gqlgen/graphql/playground"
 	helmet "github.com/danielkov/gin-helmet/ginhelmet"
 
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authorization"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/business"
 	correlationid "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/common/correlation-id"
 	cerrors "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/common/errors"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/common/utils"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/log"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/metrics"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/graphql"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/graphql/dataloaders"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/graphql/generated"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/graphql/model"
 	gutils "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/graphql/utils"
-	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/signalhandler"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing"
 )
 
@@ -48,86 +43,57 @@ const GraphqlComplexityLimit = 2000
 var StaticFiles = "static/*.html"
 
 type Server struct {
-	logger            log.Logger
-	cfgManager        config.Manager
-	metricsSvc        metrics.Service
-	tracingSvc        tracing.Service
-	busiServices      *business.Services
-	authenticationSvc authentication.Service
-	authorizationSvc  authorization.Service
-	signalHandlerSvc  signalhandler.Service
-	server            *http.Server
-
+	*serverOptions
+	server       *http.Server
+	handler      http.Handler
 	ugcPolicy    *bluemonday.Policy
 	strictPolicy *bluemonday.Policy
 }
 
-func NewServer(
-	logger log.Logger, cfgManager config.Manager, metricsSvc metrics.Service,
-	tracingSvc tracing.Service, busiServices *business.Services,
-	authenticationSvc authentication.Service, authoSvc authorization.Service,
-	signalHandlerSvc signalhandler.Service,
-) *Server {
-	return &Server{
-		logger:            logger,
-		cfgManager:        cfgManager,
-		metricsSvc:        metricsSvc,
-		tracingSvc:        tracingSvc,
-		busiServices:      busiServices,
-		authenticationSvc: authenticationSvc,
-		authorizationSvc:  authoSvc,
-		signalHandlerSvc:  signalHandlerSvc,
-		ugcPolicy:         bluemonday.UGCPolicy(),
-		strictPolicy:      bluemonday.StrictPolicy(),
-	}
-}
-
 func (svr *Server) GenerateServer() error {
-	// Get configuration
-	cfg := svr.cfgManager.GetConfig()
-	// Generate router
-	r, err := svr.generateRouter()
+	cfg := svr.ConfigProvider()
+	if cfg == nil {
+		return errors.New("public server configuration is missing")
+	}
+
+	router, err := svr.generateRouter(cfg)
 	if err != nil {
 		return err
 	}
 
-	// Create server
-	addr := cfg.Server.ListenAddr + ":" + strconv.Itoa(cfg.Server.Port)
-	server := &http.Server{
-		Addr:    addr,
-		Handler: r,
-		// Timeout to 10 second to limit the time to read the request headers
-		// This is done to patch server against Slowloris Attack
-		ReadHeaderTimeout: 10 * time.Second, //nolint: mnd // Ignored to see it clearly
+	svr.handler = router
+	svr.server = &http.Server{
+		Addr: cfg.ListenAddr + ":" + strconv.Itoa(cfg.Port),
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			svr.handler.ServeHTTP(w, r)
+		}),
+		// Limit the time to read request headers.
+		ReadHeaderTimeout: 10 * time.Second, //nolint:mnd // Kept next to the server setup.
 	}
-
-	// Prepare for configuration onChange
-	svr.cfgManager.AddOnChangeHook(&config.HookDefinition{
-		Hook: func() error {
-			// Generate router
-			r, err2 := svr.generateRouter()
-			// Check error
-			if err2 != nil {
-				return err2
-			}
-			// Change server handler
-			server.Handler = r
-
-			svr.logger.Info("Server handler reloaded")
-
-			return nil
-		},
-	})
-
-	// Store server
-	svr.server = server
 
 	return nil
 }
 
-func (svr *Server) generateRouter() (http.Handler, error) {
-	// Get configuration
-	cfg := svr.cfgManager.GetConfig()
+// Reload rebuilds the public router from the current settings.
+// A failed rebuild leaves the previous router in service.
+func (svr *Server) Reload() error {
+	cfg := svr.ConfigProvider()
+	if cfg == nil {
+		return errors.New("public server configuration is missing")
+	}
+
+	router, err := svr.generateRouter(cfg)
+	if err != nil {
+		return err
+	}
+
+	svr.handler = router
+	svr.Logger.Info("Server handler reloaded")
+
+	return nil
+}
+
+func (svr *Server) generateRouter(cfg *serverconfigmodels.ServerConfig) (http.Handler, error) {
 	// Set release mod
 	gin.SetMode(gin.ReleaseMode)
 	// Create router
@@ -143,7 +109,7 @@ func (svr *Server) generateRouter() (http.Handler, error) {
 	// Add middlewares
 
 	// Check if compress if enabled
-	if cfg.Server.Compress != nil && cfg.Server.Compress.Enabled {
+	if cfg.Compress != nil && cfg.Compress.Enabled {
 		router.Use(gzip.Gzip(gzip.DefaultCompression))
 	}
 	// Recover any panic in router
@@ -167,15 +133,15 @@ func (svr *Server) generateRouter() (http.Handler, error) {
 		// Answer
 		utils.AnswerWithError(c, err)
 	}))
-	router.Use(svr.signalHandlerSvc.ActiveRequestCounterMiddleware([]string{}))
-	router.Use(correlationid.HTTPMiddleware(svr.logger))
-	router.Use(svr.tracingSvc.HTTPMiddlewareList(correlationid.GetFromContext)...)
-	router.Use(log.Middleware(svr.logger, correlationid.GetFromGin, tracing.GetTraceIDFromContext))
-	router.Use(svr.metricsSvc.Instrument("business", true))
+	router.Use(svr.SignalHandlerService.ActiveRequestCounterMiddleware([]string{}))
+	router.Use(correlationid.HTTPMiddleware(svr.Logger))
+	router.Use(svr.TracingService.HTTPMiddlewareList(correlationid.GetFromContext)...)
+	router.Use(log.Middleware(svr.Logger, correlationid.GetFromGin, tracing.GetTraceIDFromContext))
+	router.Use(svr.MetricsService.Instrument("business", true))
 	// Add helmet for security
 	router.Use(helmet.Default())
 	// Add cors if configured
-	err := manageCORS(router, cfg.Server)
+	err := manageCORS(router, cfg)
 	// Check error
 	if err != nil {
 		return nil, err
@@ -185,22 +151,22 @@ func (svr *Server) generateRouter() (http.Handler, error) {
 	apiReg := regexp.MustCompile("^/api")
 
 	// Add authentication middleware if configuration exists
-	if cfg.OIDCAuthentication != nil {
+	if svr.AuthenticationEnabled() {
 		// Add endpoints
-		err := svr.authenticationSvc.OIDCEndpoints(router)
+		err := svr.AuthenticationService.OIDCEndpoints(router)
 		// Check error
 		if err != nil {
 			return nil, errors.WithStack(err)
 		}
 
 		// Add authentication middleware
-		router.Use(svr.authenticationSvc.Middleware([]*regexp.Regexp{apiReg}))
+		router.Use(svr.AuthenticationService.Middleware([]*regexp.Regexp{apiReg}))
 	}
 
 	// Integrate graphql dataloaders
-	router.Use(dataloaders.Middleware(svr.busiServices))
+	router.Use(dataloaders.Middleware(svr.BusinessServices))
 	// Add graphql endpoints
-	router.POST("/api/graphql", svr.graphqlHandler())
+	router.POST("/api/graphql", svr.graphqlHandler(cfg.DisableGraphqlLogging))
 	router.GET("/api/graphql", gin.WrapH(gqlplayground.Handler("GraphQL", "/api/graphql")))
 
 	// Add gin html files for answer
@@ -221,7 +187,7 @@ func (svr *Server) generateRouter() (http.Handler, error) {
 }
 
 func (svr *Server) Listen() error {
-	svr.logger.Infof("Server listening on %s", svr.server.Addr)
+	svr.Logger.Infof("Server listening on %s", svr.server.Addr)
 	err := svr.server.ListenAndServe()
 	// Check error
 	if err != nil {
@@ -233,12 +199,12 @@ func (svr *Server) Listen() error {
 }
 
 // Defining the Graphql handler.
-func (svr *Server) graphqlHandler() gin.HandlerFunc {
+func (svr *Server) graphqlHandler(disableLogging bool) gin.HandlerFunc {
 	// NewExecutableSchema and Config are in the generated.go file
 	// Resolver is in the resolver.go file
 	h := handler.New(generated.NewExecutableSchema(generated.Config{
 		Resolvers: &graphql.Resolver{
-			BusiServices: svr.busiServices,
+			BusiServices: svr.BusinessServices,
 			UGCPolicy:    svr.ugcPolicy,
 			StrictPolicy: svr.strictPolicy,
 		},
@@ -275,13 +241,11 @@ func (svr *Server) graphqlHandler() gin.HandlerFunc {
 	h.Use(extension.AutomaticPersistedQuery{
 		Cache: lru.New[string](100), //nolint:mnd
 	})
-	h.Use(svr.tracingSvc.GraphqlMiddleware())
-	h.Use(svr.metricsSvc.GraphqlMiddleware())
+	h.Use(svr.TracingService.GraphqlMiddleware())
+	h.Use(svr.MetricsService.GraphqlMiddleware())
 	h.Use(extension.FixedComplexityLimit(GraphqlComplexityLimit))
 
-	cfg := svr.cfgManager.GetConfig()
-
-	if !cfg.Server.DisableGraphqlLogging {
+	if !disableLogging {
 		h.AroundRootFields(log.GraphqlAroundRootFieldsMiddleware())
 		h.AroundFields(log.GraphqlAroundFieldsMiddleware())
 	}

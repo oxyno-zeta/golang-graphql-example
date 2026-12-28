@@ -4,10 +4,20 @@ import (
 	"time"
 
 	"github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server"
+	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 )
 
 func GenerateInternalServer(sv *services) (*server.InternalServer, error) {
-	intSvr := server.NewInternalServer(sv.logger, sv.cfgManager, sv.metricsSvc, sv.signalHandlerSvc)
+	intSvr, err := server.NewInternalServer(
+		server.WithConfigProvider(func() *serverconfigmodels.ServerConfig { return sv.cfgManager.GetConfig().InternalServer }),
+		server.WithConfigSnapshotProvider(func() any { return sv.cfgManager.GetConfig() }),
+		server.WithLogger(sv.logger),
+		server.WithMetricsService(sv.metricsSvc),
+		server.WithSignalHandlerService(sv.signalHandlerSvc),
+	)
+	if err != nil {
+		return nil, err
+	}
 
 	// Add checker for database
 	intSvr.AddChecker(&server.CheckerInput{
@@ -38,7 +48,7 @@ func GenerateInternalServer(sv *services) (*server.InternalServer, error) {
 	}
 
 	// Generate internal server
-	err := intSvr.GenerateServer()
+	err = intSvr.GenerateServer()
 	if err != nil {
 		return nil, err
 	}
