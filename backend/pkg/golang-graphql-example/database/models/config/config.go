@@ -3,6 +3,9 @@ package databaseconfigmodels
 
 import "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/config/credentials"
 
+// DefaultDatabaseDriver is the default database driver selector.
+const DefaultDatabaseDriver = "POSTGRES"
+
 // DatabaseConfig Database configuration.
 type DatabaseConfig struct {
 	ConnectionURL                    *credentials.Config   `mapstructure:"connectionUrl"                    validate:"required"                       json:"connectionUrl,omitempty"`

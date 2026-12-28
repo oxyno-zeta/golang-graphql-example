@@ -52,7 +52,7 @@ func (suite *LockDistributorTestSuite) SetupSuite() {
 			HeartbeatFrequency: lockdistributorconfigmodels.DefaultLockDistributionHeartbeatFrequency,
 		},
 		Database: &databaseconfigmodels.DatabaseConfig{
-			Driver: config.DefaultDatabaseDriver,
+			Driver: databaseconfigmodels.DefaultDatabaseDriver,
 			ConnectionURL: &credentials.Config{
 				Value: "host=localhost port=5432 user=postgres dbname=postgres-integration password=postgres sslmode=disable",
 			},

@@ -4,6 +4,7 @@ import (
 	"github.com/spf13/viper"
 
 	oidcconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/authx/authentication/models/config"
+	databaseconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/database/models/config"
 	lockdistributorconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/lockdistributor/sql/models/config"
 	serverconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/server/models/config"
 	tracingconfigmodels "github.com/oxyno-zeta/golang-graphql-example/pkg/golang-graphql-example/tracing/models/config"
@@ -15,7 +16,7 @@ func (*managerimpl) loadDefaultConfigurationValues(vip *viper.Viper) {
 	vip.SetDefault("log.format", DefaultLogFormat)
 	vip.SetDefault("server.port", serverconfigmodels.DefaultPort)
 	vip.SetDefault("internalServer.port", serverconfigmodels.DefaultInternalPort)
-	vip.SetDefault("database.driver", DefaultDatabaseDriver)
+	vip.SetDefault("database.driver", databaseconfigmodels.DefaultDatabaseDriver)
 	vip.SetDefault("lockDistributor.tableName", lockdistributorconfigmodels.DefaultLockDistributorTableName)
 	vip.SetDefault("lockDistributor.leaseDuration", lockdistributorconfigmodels.DefaultLockDistributorLeaseDuration)
 	vip.SetDefault("lockDistributor.heartbeatFrequency", lockdistributorconfigmodels.DefaultLockDistributionHeartbeatFrequency)

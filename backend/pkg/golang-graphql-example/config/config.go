@@ -17,9 +17,6 @@ const DefaultLogLevel = "info"
 // DefaultLogFormat Default Log format.
 const DefaultLogFormat = "json"
 
-// Default Database driver.
-const DefaultDatabaseDriver = "POSTGRES"
-
 // Config Configuration object.
 type Config struct {
 	Log                    *LogConfig                                         `mapstructure:"log"                    json:"log,omitempty"`

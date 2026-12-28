@@ -19,7 +19,7 @@ var integrationTestsCfg *config.Config = &config.Config{
 	Log:     &config.LogConfig{Level: "debug", Format: "human"},
 	Tracing: &tracingconfigmodels.TracingConfig{Enabled: false},
 	Database: &databaseconfigmodels.DatabaseConfig{
-		Driver: config.DefaultDatabaseDriver,
+		Driver: databaseconfigmodels.DefaultDatabaseDriver,
 		ConnectionURL: &credentials.Config{
 			Value: "host=localhost port=5432 user=postgres dbname=postgres-integration password=postgres sslmode=disable",
 		},
