@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 ENV USER=appuser
 ENV APP=golang-graphql-example
